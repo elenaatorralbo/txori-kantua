@@ -209,3 +209,103 @@ python -m txori_kantua.audio.soak --minutes 30 --model-dir $D --precision <chose
 
 The second run is also the 30-minute "no audio on disk" run of #15 with
 the real consumer.
+
+## Seasonal, geographic and confidence filtering (#17)
+
+`audio.filtering.DetectionFilter` decides which candidates become events. It
+checks, in this order, and counts every rejection by reason:
+
+| Check | Rejection counter | Notes |
+|---|---|---|
+| Score is a number in [0, 1] | `invalid_score` | |
+| There is an allowlist for the region and the month | `missing_context` | Fails closed: no context, no event |
+| Score ≥ the species' own threshold, else the global one | `below_species_threshold`, `below_threshold` | Inclusive: exactly 0.5 passes 0.5 |
+| Species is in the month's allowlist | `outside_allowlist` | |
+| | `accepted` | |
+
+The counters (numbers only, no audio and no per-person data) appear under
+`filter` in the `audio metrics` log line of the service and in every report.
+
+### The configuration
+
+The station loads [`src/txori_kantua/audio/filters/bizkaia.json`](../src/txori_kantua/audio/filters/bizkaia.json)
+unless `--filter` / `TXORI_FILTER_CONFIG` names another file. A file missing
+any of these fields is rejected at start-up instead of weakening the filter:
+
+| Field | Value | Rationale |
+|---|---|---|
+| `threshold` | 0.5 | See the sweep below. Stored with its written `threshold_rationale` |
+| `species_thresholds` | none | A per-species threshold needs evidence about that species from the station, which does not exist yet. Each entry must carry its own `rationale`, otherwise the file does not load. #25 is where such evidence comes from |
+| `candidate_floor` | 0.1 | BirdNET-Analyzer's default minimum score; below it a class is not even a candidate. The filter cannot have a threshold under it |
+| `seasons.bizkaia` | 160–187 species per month | BirdNET V2.4's own location/season model (`meta-model.tflite`, trained on eBird), cut-off 0.03 as in BirdNET-Analyzer, for the 0.5° cell centred on 43.5 N, 3.0 W. A month allows a species if any of its four BirdNET weeks does |
+| `location` | cell centre and grid size only | Privacy: the coordinates are rounded to the cell **before** the model sees them. The station's position is not in the file, the repository or any event |
+| `revision` | `bizkaia-2026-11-30` | Goes into the logs and reports, so every decision can be traced to the configuration that made it |
+
+To regenerate it, or to make one for another area, from the models installed
+by `fetch_birdnet.sh`:
+
+```bash
+python -m txori_kantua.audio.species_list --model-dir /opt/txori-kantua/models/birdnet-v2.4 \
+  --region bizkaia --lat 43.5 --lon -3.0 > src/txori_kantua/audio/filters/bizkaia.json
+```
+
+The file is reviewed in a PR like code. The test
+`test_packaged_configuration_matches_the_installed_meta_model` regenerates
+the lists from the installed model and compares them, together with the
+model's SHA-256.
+
+`--threshold X` overrides the global threshold for an experiment (the
+revision becomes `…+threshold=X`). `--threshold-only` drops the context
+entirely. That is the fallback of [mvp-scope.md](mvp-scope.md), and its
+revision says `threshold-only`.
+
+### What a score means
+
+A BirdNET score is the sigmoid of a logit. It ranks candidates but it is
+**not a probability**: 0.9 does not mean "90 % certain". Reports and logs
+call it a score, the threshold is a cut-off on that score, and nothing in
+this pipeline turns it into a certainty. How the LCD and dashboard word it
+belongs to #21 and #22; the number published is the model's score with 4
+decimals.
+
+### Threshold sweep and controlled cases
+
+Laptop (Ryzen 7 5800X), 30/11/2026, FP32 model, the 71 windows of the
+authorised corpus with synthetic May dates (`python -m txori_kantua.audio.detect --sweep`):
+
+| Threshold | Windows with the recording's species | Other-species events, no context | Other-species events, with the allowlist |
+|---|---|---|---|
+| 0.10 | 47 of 71 | 33 | 12 |
+| 0.30 | 41 of 71 | 8 | 2 |
+| **0.50** | **40 of 71** | **3** | **1** |
+| 0.70 | 36 of 71 | 2 | 1 |
+| 0.90 | 33 of 71 | 0 | 0 |
+
+The allowlist removed 14 species that cannot occur here, including
+*Trichoglossus moluccanus*, the Australian lorikeet reported for the
+blackbird recording in #8. 0.5 keeps almost every own-species window found
+at 0.3 with fewer other-species events, and loses fewer windows than 0.7.
+Five recordings are far too few to measure precision. "Other species" in a
+single-species recording are not necessarily wrong, because birds sing
+together. The threshold is re-measured in #25 with labelled windows from
+the station.
+
+Controlled cases, each a deterministic test:
+
+| Change | Effect | Test |
+|---|---|---|
+| Score 0.4999 / 0.5 / 0.5001 | Rejected / accepted / accepted, every time | `test_global_threshold_edges_are_deterministic` |
+| Species threshold 0.8 for one species | 0.7999 rejected for it, 0.6 accepted for others | `test_species_threshold_overrides_the_global_one` |
+| Date June → January | Barn swallow and swift accepted → rejected (`outside_allowlist`) | `test_changing_the_date_changes_the_decision_for_a_migrant` |
+| Location Bizkaia → Sydney (real meta-model) | Lorikeet absent → present; barn swallow present in June only here | `test_real_meta_model_responds_to_date_and_location` |
+| Real corpus with May → January dates | The common whitethroat found in the robin recording (a summer visitor) is accepted → rejected | Report above: `outside_allowlist` 2 → 3 |
+
+### Limitations
+
+- The month is taken from the UTC date of the window. Within one or two hours
+  of midnight at the turn of a month, the local month differs. The effect is
+  one month's list for at most two hours.
+- The allowlist describes where BirdNET's model expects a species, not a
+  verified local checklist. It may contain species that are rare here and miss
+  some that do occur. A reviewer who knows the local birds should read it, and
+  that review is the right place to add a species by hand.
