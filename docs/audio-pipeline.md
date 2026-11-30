@@ -183,6 +183,19 @@ keeps these settings from being removed by accident.
 | Confidence in [0, 1] and model version recorded | Every event is validated by the contract; the report also checks the [0, 1] range, the 4 decimals and that `model.version` is the loaded model's |
 | p95 latency meets the budget or a validated degradation exists | The same report (corpus) and the soak run with `--model-dir` (live microphone, 30 min) give p50/p95/max against 1.0 s |
 
+Off-Pi results, 30/11/2026, laptop (Ryzen 7 5800X, Debian 12, Python 3.11.2,
+`ai-edge-litert` 2.4.1, FP32, 1 thread). **These check the software, not
+the Pi.**
+
+| Run | Result |
+|---|---|
+| Corpus, 2 runs × 71 windows (`detect --runs 2`) | Identical SHA-256; 43 events with the threshold-only filter, each valid with version `GLOBAL_6K_V2.4-fp32+sha256.55f3e4055b1a`; 0 input or model errors; p50 26 ms, p95 27 ms, max 31 ms |
+| Live, 30 min, Scarlett 2i2 with nothing connected (`soak --minutes 30 --model-dir …`, commit 6ee532e, Bizkaia filter) | 600 windows captured, 599 analysed, 1 wiped at shutdown, 0 dropped; 0 model errors; p50 52 ms, p95 56 ms, max 65 ms; RSS 161 → 188 MB in the first minute, then 0.0 MB growth; no audio file created; 0 detections (silence in, nothing out) |
+
+Per-recording detections are in the corpus report: four of the five species
+are found, and the blackbird recording is not (see #8). Without the filter
+of #17 the lorikeet of #8 appears again.
+
 On the Pi (after `fetch_birdnet.sh` and the benchmark of #8):
 
 ```bash
