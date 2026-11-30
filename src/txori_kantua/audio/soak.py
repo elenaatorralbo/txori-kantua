@@ -180,7 +180,7 @@ def run_soak(
                     "capture": worker.metrics(), "queue": dict(queue.stats),
                     "consumer": dict(consumer.stats)}, sort_keys=True))
                 next_log += log_every_s
-            stop.wait(min(0.5, max(0.0, seconds - elapsed)))
+            stop.wait(min(0.5, sample_every_s, max(0.0, seconds - elapsed)))
     finally:
         stop.set()
         capture_thread.join(timeout=stall_timeout_s + 10)

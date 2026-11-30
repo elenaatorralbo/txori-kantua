@@ -174,6 +174,9 @@ class CaptureWorker:
         log.warning("capture interrupted", extra={"reason": counter, "error": self.last_error})
 
     def metrics(self) -> dict[str, int]:
-        values = {k: v for k, v in self.stats.items() if k != "overruns_closed_streams"}
+        # Called from other threads: dict() copies in one step, a Python loop
+        # over items() could see the capture thread add a counter mid-way.
+        values = dict(self.stats)
+        values.pop("overruns_closed_streams", None)
         values["overruns"] = self.overruns
         return values

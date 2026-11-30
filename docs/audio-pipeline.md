@@ -95,4 +95,19 @@ software, not the station.**
   failure with back-off, device re-scan, overruns across reconnections, the
   real subprocess path, and the soak report (including a planted WAV that
   must fail it).
-- Results of the 30-minute runs: see [Results](#results-off-the-pi).
+- 30-minute run with a slow consumer, 30/11/2026, commit 387f28f
+  (`python -m txori_kantua.audio.soak --minutes 30 --consumer-delay 4.5 --scan
+  /tmp /var/tmp /dev/shm <checkout>`): **all three criteria PASS.**
+
+  | Measure | Result |
+  |---|---|
+  | Windows captured | 600 in 30.1 min (one every 3.0 s), 1 capture session, 0 overruns |
+  | Analysed / dropped / expired / wiped at shutdown | 400 / 198 / 0 / 2: balanced |
+  | Deepest queue | 2 (capacity 2) |
+  | Pool | 4 buffers, 1.2 MB, all free at the end |
+  | Resident memory | 41.3 MB first, 43.0 MB max, 42.1 MB last; growth after the first minute 0.0 MB (180 samples) |
+  | Audio-like files created | none (18 files changed in the scanned directories, all editor and tool files unrelated to the run) |
+
+  The dropped windows are the expected degradation: a consumer taking 4.5 s
+  per 3 s window analyses two windows in three, and memory does not move.
+- The 30-minute run with the real model as consumer is in the #16 section.
