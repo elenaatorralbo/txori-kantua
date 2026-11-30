@@ -102,12 +102,19 @@ def run_service(
     capture = threading.Thread(target=worker.run, args=(stop,), name="capture", daemon=True)
     capture.start()
     started = next_metrics = clock()
+    next_beat = started
     consecutive = 0
     code = 0
     try:
         while not stop.is_set():
             now = clock()
             if seconds and now - started >= seconds:
+                break
+            if not capture.is_alive():
+                # An unexpected error ended the capture thread: without audio the
+                # service must not look healthy, so exit and let systemd restart it.
+                log.error("capture thread stopped; exiting for a restart")
+                code = 1
                 break
             if now >= next_metrics:
                 log.info("audio metrics", extra={"metrics": snapshot(
@@ -127,7 +134,9 @@ def run_service(
                     log.error("too many consecutive failures; exiting for a restart")
                     code = 1
                     break
-            heartbeat()  # only from a loop that is still making progress
+            if now >= next_beat:  # only from a loop that is still making progress
+                heartbeat()
+                next_beat = now + 1.0
             if not had_window:
                 stop.wait(0.05)
     finally:

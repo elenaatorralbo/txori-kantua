@@ -366,6 +366,23 @@ def test_run_service_keeps_going_after_an_isolated_failure():
     assert pipeline.inference.stats['model_errors'] == 1 and publisher.stats['published'] >= 1
 
 
+def test_service_exits_when_the_capture_thread_dies():
+    queue = WindowQueue(2)
+    pool = WindowPool.for_queue(queue)
+    worker = scripted_worker([])('fake', pool, queue)
+
+    def broken_run(stop):
+        return  # as if an unexpected exception had ended the thread
+
+    worker.run = broken_run
+    pipeline = PublishingPipeline(queue, Inference(Model(), ConfidenceFilter(0.5), 'station-01'),
+                                  service.StdoutPublisher(io.StringIO()))
+    beats = []
+    code = service.run_service(pipeline, worker, pool, threading.Event(), seconds=5,
+                               heartbeat=lambda: beats.append(1))
+    assert code == 1 and len(beats) <= 1
+
+
 def test_service_rejects_bad_arguments(capsys):
     assert service.main(['--threads', '0']) == 2
 
