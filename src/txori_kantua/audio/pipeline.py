@@ -21,7 +21,7 @@ secure erasure (see ADR 0006, section 3); it keeps stale audio from being
 analysed or kept around by mistake.
 """
 from collections import Counter, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from threading import Lock
 import math
@@ -29,7 +29,7 @@ import time
 
 import numpy as np
 
-from .birdnet import WINDOW_SAMPLES
+from .birdnet import MODEL_NAME, WINDOW_SAMPLES
 from ..messaging.events import new_detection, stable_event_id
 from ..messaging.timestamps import parse_timestamp
 
@@ -167,10 +167,61 @@ class WindowQueue:
                 self.stats['discarded_on_close'] += 1
 
 
+#: Lowest score treated as a candidate at all (BirdNET-Analyzer's default
+#: ``min_conf``). Only candidates at or above it reach the filter and its
+#: accepted/rejected counters; the filter applies the real threshold (#17).
+CANDIDATE_FLOOR = 0.1
+#: At most this many species per window are considered (multi-label output).
+MAX_CANDIDATES = 10
+#: Confidence is published with 4 decimals: the model is not more precise
+#: than that, and rounding keeps events byte-identical between runs.
+CONFIDENCE_DECIMALS = 4
+#: ADR 0001 viability rule: p95 inference latency per 3 s window.
+LATENCY_BUDGET_S = 1.0
+WINDOW_DURATION = timedelta(seconds=3)
+
+
+def normalize_confidence(score):
+    """Model score as a plain float in [0, 1] with 4 decimals.
+
+    Non-finite scores are returned unchanged so that the filter rejects them
+    explicitly (``invalid_score``) instead of being hidden as 0 or 1.
+    """
+    score = float(score)
+    if not math.isfinite(score):
+        return score
+    return min(1.0, max(0.0, round(score, CONFIDENCE_DECIMALS)))
+
+
+def percentile(values, q):
+    return float(np.percentile(np.asarray(values, dtype=np.float64), q)) if values else float('nan')
+
+
 class Inference:
-    def __init__(self, model, filter, station_id):
+    """Turns one window into zero or more validated v1 detection events.
+
+    The model is loaded once by the caller and reused for every window. A
+    window ends in exactly one of these counters:
+
+    * ``processed``: the model ran; of those, ``empty`` produced no event;
+    * ``errors``: it failed, split into ``input_errors`` (bad window or
+      timestamp) and ``model_errors`` (the model raised or returned
+      non-finite scores). A failure is never reported as "no bird".
+    """
+
+    def __init__(self, model, filter, station_id, *, candidate_floor=None,
+                 max_candidates=MAX_CANDIDATES, latency_budget_s=LATENCY_BUDGET_S,
+                 latency_samples=1000, clock=time.perf_counter):
         self.model, self.filter, self.station_id = model, filter, station_id
         self.version = model.version()  # hash model once, not once per window
+        self.candidate_floor = (getattr(filter, 'candidate_floor', CANDIDATE_FLOOR)
+                                if candidate_floor is None else candidate_floor)
+        if not 0 <= self.candidate_floor <= 1 or not 1 <= max_candidates <= 100:
+            raise ValueError('candidate_floor must be in [0, 1] and max_candidates in [1, 100]')
+        self.max_candidates = max_candidates
+        self.latency_budget_s = latency_budget_s
+        self.latencies_s = deque(maxlen=latency_samples)
+        self._clock = clock
         self.stats = Counter()
         # Reused float32 copy of the window: no new array per window (ADR 0006).
         self._samples = np.zeros(WINDOW_SAMPLES, dtype=np.float32)
@@ -187,19 +238,36 @@ class Inference:
 
     def process(self, window):
         try:
-            samples = self._to_float(window.pcm)
-            scores = self.model.predict(samples)
-            start = parse_timestamp(window.observed_at)
+            try:
+                samples = self._to_float(window.pcm)
+                start = parse_timestamp(window.observed_at)
+            except Exception:
+                self.stats['input_errors'] += 1
+                raise
+            began = self._clock()
+            try:
+                scores = self.model.predict(samples)
+            except Exception:
+                self.stats['model_errors'] += 1
+                raise
+            elapsed = self._clock() - began
+            self.latencies_s.append(elapsed)
+            if elapsed > self.latency_budget_s:
+                self.stats['over_budget'] += 1
             events = []
-            for candidate in self.model.top(scores, k=len(scores), species_only=True):
+            candidates = self.model.top(scores, k=self.max_candidates,
+                                        min_confidence=self.candidate_floor, species_only=True)
+            for candidate in candidates:
+                candidate = replace(candidate, confidence=normalize_confidence(candidate.confidence))
                 if self.filter.accepts(candidate, start.date()):
                     events.append(new_detection(station_id=self.station_id,
                         scientific_name=candidate.scientific_name, confidence=candidate.confidence,
-                        observed_at=start, window_end=start + timedelta(seconds=3),
-                        model_name='BirdNET', model_version=self.version,
+                        observed_at=start, window_end=start + WINDOW_DURATION,
+                        model_name=MODEL_NAME, model_version=self.version,
                         event_id=stable_event_id(self.station_id, window.observed_at,
                                                  candidate.scientific_name, self.version)))
             self.stats['processed'] += 1
+            self.stats['candidates'] += len(candidates)
             self.stats['detections'] += len(events)
             if not events: self.stats['empty'] += 1
             return events
@@ -209,6 +277,14 @@ class Inference:
         finally:
             self._samples.fill(0)
             window.release()
+
+    def latency(self):
+        """p50/p95/max of the last ``latency_samples`` windows, in seconds."""
+        values = list(self.latencies_s)
+        return {'windows': len(values), 'p50_s': percentile(values, 50),
+                'p95_s': percentile(values, 95), 'max_s': max(values, default=float('nan')),
+                'budget_s': self.latency_budget_s,
+                'within_budget': bool(values) and percentile(values, 95) <= self.latency_budget_s}
 
 
 class PublishingPipeline:

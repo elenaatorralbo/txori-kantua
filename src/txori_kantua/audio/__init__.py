@@ -15,6 +15,12 @@
     that fills them, with reconnection (issue #15).
 ``soak``
     Long bounded run with a report: ``python -m txori_kantua.audio.soak --help``.
+``detect``
+    Normalized detections from the authorised corpus, run twice to check
+    they are reproducible (issue #16).
+``service``
+    The inference service: capture → BirdNET → filter → MQTT
+    (``txori-inference``, issues #15–#17).
 ``corpus``, ``benchmark``
     Authorised evaluation corpus and the feasibility benchmark:
     ``python -m txori_kantua.audio.benchmark --help``.

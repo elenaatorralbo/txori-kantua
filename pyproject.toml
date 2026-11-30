@@ -26,6 +26,7 @@ txori-lcd = "txori_kantua.lcd_station:main"
 txori-ingest = "txori_kantua.ingest:main"
 txori-api = "txori_kantua.api:main"
 txori-storage = "txori_kantua.maintenance:main"
+txori-inference = "txori_kantua.audio.service:main"
 
 [project.optional-dependencies]
 # BirdNET inference (issue #8). ai-edge-litert publishes aarch64 wheels for

@@ -111,3 +111,88 @@ software, not the station.**
   The dropped windows are the expected degradation: a consumer taking 4.5 s
   per 3 s window analyses two windows in three, and memory does not move.
 - The 30-minute run with the real model as consumer is in the #16 section.
+
+## BirdNET inference and normalized detections (#16)
+
+The model is loaded **once** per process (`BirdNet.from_dir`, which finds the
+audio model and English labels of one precision in the layout of
+`fetch_birdnet.sh`) and its SHA-256 is computed once for the version string.
+Each window then goes through `Inference.process`:
+
+| Step | What happens |
+|---|---|
+| Input | 16-bit PCM → float32 in [-1, 1) into one reused array; the window must be exactly 144 000 samples |
+| Model | BirdNET V2.4, flat sigmoid of the logits (sensitivity 1.0); the time is measured per window |
+| Candidates | At most 10 classes scoring ≥ 0.1 (`CANDIDATE_FLOOR`, BirdNET-Analyzer's default). Non-species classes (`Human vocal`, `Dog`, `Engine`…) are never candidates |
+| Normalization | Confidence as a plain float in [0, 1] with 4 decimals; the filter sees the same rounded value that is published |
+| Event | One v1 detection per accepted species (multi-label): `observed_at` = window start, `window_end` = start + 3 s, `model` = `BirdNET` + `GLOBAL_6K_V2.4-<precision>+sha256.<12 hex>`, `event_id` = `stable_event_id(station, observed_at, name, model_version)`. Validated against the contract when built |
+
+A window ends in exactly one counter. `processed` means the model ran; of
+those, `empty` means no event came out (no candidate, or all rejected by the
+filter). `errors` means it failed, split into `input_errors` (malformed window
+or timestamp) and `model_errors` (the model raised or returned non-finite
+scores). **A model failure is never reported as "no bird".** The inference
+service counts a failure and continues with the next window; after five
+failures in a row it exits with code 1 so systemd restarts it.
+
+Latency: the last 1 000 windows are kept (`Inference.latency()`: p50, p95,
+max) and every window over ADR 0001's 1.0 s budget is counted
+(`over_budget`). If the Pi does not meet the budget, the degradation is the
+one #15 already validates: the queue drops the oldest window and the drop is
+counted, so coverage falls but memory and delay stay bounded (ADR 0001,
+"Plan to keep the capture pace").
+
+### The inference service
+
+`python -m txori_kantua.audio.service` (console script `txori-inference`)
+connects everything: the capture thread of #15, `Inference`, the filter and
+Javier's `DetectionPublisher` (#18), through Elena's `PublishingPipeline`.
+
+```bash
+# No broker, events as JSON lines on stdout, five minutes:
+TXORI_BIRDNET_MODEL_DIR=/opt/txori-kantua/models/birdnet-v2.4 \
+  python -m txori_kantua.audio.service --dry-run --minutes 5
+# Production: deploy/systemd/txori-inference.service (installed by #29)
+```
+
+| Setting | Flag / environment | Default |
+|---|---|---|
+| Models | `--model-dir` / `TXORI_BIRDNET_MODEL_DIR` | `/opt/txori-kantua/models/birdnet-v2.4` |
+| Precision, threads | `--precision`, `--threads` / `TXORI_BIRDNET_PRECISION`, `TXORI_BIRDNET_THREADS` | `fp32`, 1 (the Pi benchmark of #8 decides) |
+| Device | `--device` / `TXORI_AUDIO_DEVICE` | First USB capture card, looked up again on every reconnection |
+| Station, MQTT | `TXORI_STATION_ID`, `TXORI_MQTT_*` ([broker.md](broker.md)) | MQTT user `inference` |
+
+Every 60 s, and once at exit, one JSON log line `audio metrics` carries the
+counters of capture, queue, pool, inference, latency, filter and publisher.
+They are numbers only. The health event contract has no field for them yet; if
+the dashboard (#21) needs them, the contract is extended first.
+
+`deploy/systemd/txori-inference.service` applies ADR 0006 to the process:
+no writable path (`ProtectSystem=strict`, private `/tmp`, no state or log
+directory), `LimitCORE=0`, `MemorySwapMax=0`, localhost-only network
+(`IPAddressDeny=any`), only ALSA devices, `Type=notify` with a 60 s watchdog,
+and `MemoryMax=640M` (ADR 0001: peak RSS ≤ 512 MB). It runs as `txori`, which
+must be in the `audio` group. The test `test_inference_unit_keeps_audio_off_disk_and_network`
+keeps these settings from being removed by accident.
+
+### Evidence for #16
+
+| Criterion of #16 | How it is checked |
+|---|---|
+| Authorised corpus produces reproducible normalized events | `python -m txori_kantua.audio.detect` runs the 71 windows of the #8 corpus twice through the station's path (PCM → `Inference` → filter → v1 event) with fixed synthetic times, and compares the SHA-256 of the events |
+| Confidence in [0, 1] and model version recorded | Every event is validated by the contract; the report also checks the [0, 1] range, the 4 decimals and that `model.version` is the loaded model's |
+| p95 latency meets the budget or a validated degradation exists | The same report (corpus) and the soak run with `--model-dir` (live microphone, 30 min) give p50/p95/max against 1.0 s |
+
+On the Pi (after `fetch_birdnet.sh` and the benchmark of #8):
+
+```bash
+D=/opt/txori-kantua/models/birdnet-v2.4
+python -m txori_kantua.audio.benchmark fetch      # corpus, once
+python -m txori_kantua.audio.detect --model-dir $D --precision <chosen> \
+  > docs/evidence/$(date -u +%F)-issue-16-corpus.md
+python -m txori_kantua.audio.soak --minutes 30 --model-dir $D --precision <chosen> \
+  > docs/evidence/$(date -u +%F)-issue-16-live.md
+```
+
+The second run is also the 30-minute "no audio on disk" run of #15 with
+the real consumer.

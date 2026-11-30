@@ -9,7 +9,9 @@ report with the header of ``docs/evidence/README.md``::
 
 The default consumer only computes the window level (RMS); ``--consumer-delay``
 makes it slower than capture on purpose, to show that a slow consumer drops
-windows instead of growing memory or the queue. The report checks:
+windows instead of growing memory or the queue. ``--model-dir`` analyses
+every window with BirdNET instead (#16) and adds latency and detection counts;
+the events are counted, never published. The report checks:
 
 1. no audio-like file was created during the run (same scan as ``mic_check``);
 2. the queue never held more than its capacity and the resident memory did
@@ -36,6 +38,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .birdnet import PRECISIONS
 from .capture import ArecordStream, CaptureConfig
 from .listener import CaptureWorker, auto_device
 from .mic_check import MTIME_MARGIN_S, header, privacy_section
@@ -82,6 +85,22 @@ class LevelConsumer:
             raise
         finally:
             window.release()
+
+
+class InferenceConsumer:
+    """Runs the real model on each window (#16); events are counted, not sent."""
+
+    def __init__(self, inference) -> None:
+        self.inference = inference
+        self.species: Counter[str] = Counter()
+
+    @property
+    def stats(self) -> Counter[str]:
+        return self.inference.stats
+
+    def process(self, window: Window) -> None:
+        events = self.inference.process(window)  # releases the window, counts errors
+        self.species.update(e["species"]["scientific_name"] for e in events)
 
 
 def consume(queue: WindowQueue, consumer, stop: threading.Event, *, poll_s: float = 0.05) -> None:
@@ -244,6 +263,22 @@ def result_section(result: SoakResult, *, warmup_s: float, rss_tolerance_mb: flo
     return "\n".join(lines), bounded, result.balanced
 
 
+def inference_section(consumer: InferenceConsumer) -> str:
+    inference, stats = consumer.inference, consumer.stats
+    latency = inference.latency()
+    ms = lambda v: f"{v * 1000:.0f} ms"  # noqa: E731
+    species = ", ".join(f"{name} ({n})" for name, n in consumer.species.most_common(10)) or "none"
+    return "\n".join([
+        f"- Model version `{inference.version}`; filter `{getattr(inference.filter, 'revision', '?')}`.",
+        f"- Windows: {stats.get('processed', 0)} analysed, {stats.get('empty', 0)} without detections, "
+        f"{stats.get('model_errors', 0)} model errors, {stats.get('input_errors', 0)} input errors.",
+        f"- Latency (last {latency['windows']} windows): p50 {ms(latency['p50_s'])}, "
+        f"p95 {ms(latency['p95_s'])}, max {ms(latency['max_s'])}; budget {ms(latency['budget_s'])}: "
+        f"**{'within' if latency['within_budget'] else 'NOT within'}**.",
+        f"- Detections (metadata only, not published): {stats.get('detections', 0)}; species: {species}.",
+    ])
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m txori_kantua.audio.soak",
                                 description=__doc__.split("\n\n")[0])
@@ -259,11 +294,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--stall-timeout", type=float, default=2.0)
     p.add_argument("--scan", nargs="*", default=list(DEFAULT_PATHS),
                    help="directories checked for audio files created during the run")
+    model = p.add_argument_group("inference (#16): analyse the windows with BirdNET instead of levels")
+    model.add_argument("--model-dir", help="fetch_birdnet.sh directory; enables the real model")
+    model.add_argument("--precision", choices=PRECISIONS, default="fp32")
+    model.add_argument("--threads", type=int, default=1)
+    model.add_argument("--threshold", type=float, default=0.5)
     return p
 
 
+def inference_consumer(args: argparse.Namespace) -> InferenceConsumer:
+    from .birdnet import BirdNet
+    from .filtering import ConfidenceFilter
+    from .pipeline import Inference
+
+    model = BirdNet.from_dir(args.model_dir, args.precision, num_threads=args.threads)
+    return InferenceConsumer(Inference(model, ConfidenceFilter(args.threshold), "soak-run"))
+
+
 def main(argv: Sequence[str] | None = None, *, stream_factory: StreamFactory = ArecordStream,
-         device_resolver: Callable[[], str] = auto_device) -> int:
+         device_resolver: Callable[[], str] = auto_device,
+         consumer_factory: Callable[[argparse.Namespace], object] = inference_consumer) -> int:
     args = build_parser().parse_args(argv)
     seconds = args.seconds if args.seconds is not None else args.minutes * 60
     if not math.isfinite(seconds) or seconds <= 0 or args.consumer_delay < 0 or args.warmup < 0:
@@ -272,9 +322,11 @@ def main(argv: Sequence[str] | None = None, *, stream_factory: StreamFactory = A
     logging.basicConfig(level=logging.INFO, stream=sys.stderr,
                         format="%(asctime)s %(levelname)s %(message)s")
     log_guard.install()
+    # Loading the model (once) happens before the run so it does not count.
+    consumer = consumer_factory(args) if args.model_dir else LevelConsumer(args.consumer_delay)
     since = time.time() - MTIME_MARGIN_S
     result = run_soak(args.device or device_resolver, seconds,
-                      consumer=LevelConsumer(args.consumer_delay), queue_capacity=args.queue,
+                      consumer=consumer, queue_capacity=args.queue,
                       stall_timeout_s=args.stall_timeout, stream_factory=stream_factory,
                       sample_every_s=min(10.0, max(0.1, seconds / 20)))
     warmup = min(args.warmup, seconds / 2)
@@ -307,6 +359,7 @@ def main(argv: Sequence[str] | None = None, *, stream_factory: StreamFactory = A
         "",
         body,
         "",
+        *(["## Inference", "", inference_section(consumer), ""] if isinstance(consumer, InferenceConsumer) else []),
         "## Files created during the run",
         "",
         privacy,
