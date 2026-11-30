@@ -167,8 +167,8 @@ No issue is closed merely because a branch contains partial implementation.
 `dashboards/txori.json` and `deploy/grafana/provisioning/` provide a reproducible
 SQLite dashboard draft. Environmental gaps stay null, light is raw, bird rows
 are observations, and health includes age in seconds. The archive panel explicitly
-shows coverage and does not claim current-day aggregates have been materialized.
-Use `/summaries/daily` for current days until incremental materialization is added.
+shows coverage. Ingest refreshes the projection of the current day every minute
+(see [daily aggregates](daily-aggregates.md)), so the archive also covers today.
 
 The SQLite plugin must be installed on ARM64 and Grafana's account given only
 read access to the database/WAL. Copy the dashboard into the provisioned path

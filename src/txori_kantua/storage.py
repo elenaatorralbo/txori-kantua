@@ -116,6 +116,32 @@ class Store:
                                 (station,day.isoformat(),json.dumps(summaries[0],allow_nan=False)))
         return summaries
 
+    def refresh_projections(self, *, now=None, limit=2):
+        """Materialize local days that have events but no saved projection.
+
+        Newest first, at most ``limit`` days per call so the work stays bounded.
+        ``insert`` drops the projection of a day when a new event arrives, so
+        the current day is rebuilt on the next call and older days missing a
+        row are caught up one call at a time. Dashboards read these rows; the
+        rules stay in ``aggregates.daily_summaries`` instead of a SQL copy.
+        """
+        if not 1 <= limit <= 31:
+            raise ValueError('limit must be between 1 and 31')
+        now = now or datetime.now(timezone.utc)
+        today = local_date(now)
+        done = []
+        stations = self.db.execute(
+            'SELECT station_id,min(observed_at_ms) AS first FROM events GROUP BY station_id').fetchall()
+        for row in stations:
+            day, oldest = today, local_date(from_epoch_ms(row['first']))
+            while day >= oldest and len(done) < limit:
+                saved = self.db.execute('SELECT 1 FROM daily_summaries WHERE station_id=? AND day=?',
+                                        (row['station_id'],day.isoformat())).fetchone()
+                if not saved and self.project_day(row['station_id'],day):
+                    done.append((row['station_id'],day.isoformat()))
+                day -= timedelta(days=1)
+        return done
+
     def maintain(self, *, now=None):
         """Project at most one expired local day per call, then bounded purge."""
         now = now or datetime.now(timezone.utc)

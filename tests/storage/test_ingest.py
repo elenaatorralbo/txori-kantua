@@ -59,3 +59,21 @@ def test_deep_json_and_nonfinite_numbers_do_not_stop_consumer(tmp_path):
     consumer.receive(c,None,message(3))
     assert consumer.stats['invalid']==2
     assert consumer.pending.qsize()==1 and len(c.acks)==2
+
+
+def test_worker_refreshes_the_daily_projection_after_storing(tmp_path,monkeypatch):
+    from txori_kantua import ingest
+    from txori_kantua.storage import connect_reader
+    ticks=iter(range(0,10**6,100))  # every loop iteration is past the maintenance time
+    monkeypatch.setattr(ingest.time,'monotonic',lambda: next(ticks))
+    c=Client(); consumer=Ingestor(tmp_path/'db'); consumer.receive(c,None,message())
+    stop=threading.Event(); worker=threading.Thread(target=consumer.work,args=(c,stop)); worker.start()
+    try:
+        deadline=time.time()+3
+        while not consumer.stats['projected_days'] and time.time()<deadline: time.sleep(.02)
+    finally:
+        stop.set(); worker.join(timeout=2)
+    assert c.acks==[(1,1)] and consumer.stats['projected_days']>=1
+    db=connect_reader(tmp_path/'db')
+    assert db.execute('SELECT count(*) FROM daily_summaries').fetchone()[0]==1
+    db.close()
