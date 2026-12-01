@@ -47,10 +47,10 @@ Rules the panels follow:
 - The time picker applies to everything except the daily row, which always
   shows the last 30 days. Times are shown in Europe/Madrid; stored in UTC.
 
-The service table needs the health monitor publishing over MQTT, and today's
-row in the daily panels needs ingest to refresh the daily projection. Both are
-separate changes (#24 and #28); without them those panels stay empty or end
-at yesterday, they do not fail.
+The service table needs the health monitor publishing over MQTT (`--mqtt`,
+#24), and today's row in the daily panels needs ingest refreshing the daily
+projection (#28). Without them those panels stay empty or end at yesterday;
+they do not fail.
 
 ## Changing the dashboard
 

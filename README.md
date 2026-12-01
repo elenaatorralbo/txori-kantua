@@ -4,13 +4,49 @@ IoT station that brings nature closer to people through local recognition of bir
 
 ## Actual status
 
-**Implementation and integration in progress, 17 November 2026.** Capture,
-BirdNET adapters, environmental drivers, MQTT contracts/transport, SQLite ingest,
-read API, daily aggregates and display logic are implemented. Tests distinguish
-synthetic metadata from physical observations. An isolated Mosquitto/SQLite/API
-pipeline has been verified on the Pi; the complete station is not yet deployed
-or accepted. Hardware gaps, model measurements and review still block the MVP.
-See [integration status and evidence](docs/pipeline-integration.md).
+**Integration in progress, 30 November 2026. The complete station is not yet
+deployed or accepted.** The three lists below are kept apart on purpose; the
+detail and the evidence are in [integration status](docs/pipeline-integration.md)
+and the [installation and operations guide](docs/operations.md).
+
+### Verified on the Raspberry Pi, with a dated report
+
+- BME280 (temperature, humidity, pressure), light sensor (raw units) and DHT11
+  read on the Pi, including absent sensors and CPU load
+  ([17/11](docs/evidence/2026-11-17-issue-4-baseline.md)).
+- Sensor/LCD station service with bounded restarts, resource limits and an
+  emergency disable flag ([12/11](docs/evidence/2026-11-12-recovery/validation.md)).
+- Software suite, and an isolated Mosquitto → SQLite → API pipeline with
+  **synthetic** detection metadata, including duplicates and a broker restart
+  ([17/11](docs/evidence/2026-11-17-pipeline/validation.md)).
+
+### Implemented and tested in software only
+
+Audio windows in RAM and BirdNET adapters, seasonal/confidence filtering,
+detection and environmental publishers, MQTT contracts and ACL, durable ingest
+into SQLite with retention and backups, read API, daily aggregates per
+Europe/Madrid day, health monitor, LCD state machine in ES/EU/EN and the
+Grafana dashboard definition. CI runs the suite on Python 3.11 and 3.13 and
+the broker integration on Linux. None of this is physical evidence.
+
+### Limitations
+
+- No end-to-end run from a real sensor to the dashboard has been recorded yet
+  ([#23](https://github.com/elenaatorralbo/txori-kantua/issues/23)).
+- Microphone capture, BirdNET latency/memory and recognition quality are not
+  measured on the Pi.
+- The LCD backlight cannot be switched off with the installed driver; PIR
+  cycles are not measured and no touch sensor is connected.
+- Broker, ingest, API, health monitor and Grafana are not installed as
+  services on the Pi; dependency versions are not pinned.
+- Nobody other than the authors has reproduced the installation.
+
+### Future improvements, outside the MVP
+
+Euskalmet context and nature maps, anomaly alerts and notifications, dawn-chorus
+and period comparisons ([evaluations](docs/euskalmet-leaflet-evaluation.md),
+[analytics](docs/analytics-notifications-evaluation.md)); lux conversion of the
+light sensor; measured audio coverage for rate-based statistics.
 
 - [Development board](https://github.com/users/elenaatorralbo/projects/2)
 - [Product Backlog](https://github.com/elenaatorralbo/txori-kantua/issues)
@@ -40,7 +76,7 @@ flowchart LR
   Input[PIR and touch] --> LCD
 ```
 
-Grafana will query storage through its data source; the API offers another read interface. It is not assumed that Grafana consumes Flask directly. The final choice is recorded in an ADR.
+Grafana reads the SQLite database read-only through its data source; the API is a separate read interface for programs ([ADR 0004](docs/adr/0004-visualization.md)).
 
 ## Official schedule
 
@@ -54,26 +90,26 @@ Final demonstration: week of 14 December. The earlier five-sprint schedule is re
 
 ## Technologies and decisions
 
-Python and Raspberry Pi OS as the proposed base; BirdNET for inference; Mosquitto/MQTT and JSON for events; Flask/OpenAPI for reads; InfluxDB and Grafana for series and dashboards. SQLite will be evaluated for events and idempotency. Docker will only be used where it simplifies deployment and is validated on ARM64. Euskalmet and the other extensions are outside the MVP.
+Python on Raspberry Pi OS; BirdNET for inference; Mosquitto/MQTT with versioned JSON for events; SQLite as the single store (InfluxDB is not deployed, [ADR 0003](docs/adr/0003-persistence.md)); Flask/OpenAPI for reads; Grafana for dashboards; systemd for the processes. Docker is used only for the local broker test. All ADRs are still in status *Proposed*; see [technical decisions](docs/decisions.md).
 
-## Planned installation
+## Installation
 
-Use a Python virtual environment and install `python -m pip install -e '.[dev]'`
-from this checkout. Run `python -m pytest` for the software suite. Tests requiring
-a real broker or BirdNET model are skipped unless explicitly configured.
-[Pipeline instructions](docs/pipeline-integration.md) cover MQTT ingest, sensor
-publication and the read-only API. Existing bounded sensor/LCD recovery remains
-in [the recovery guide](docs/raspberry-recovery.md). Neither procedure establishes
-full MVP acceptance.
+On a laptop: create a Python virtual environment, `python -m pip install -e '.[dev]'`
+from this checkout and run `python -m pytest`. Tests that need a real broker,
+the BirdNET model or hardware are skipped unless explicitly configured.
+
+On the Raspberry Pi: follow the [installation and operations guide](docs/operations.md).
+It gives the order of the steps, the configuration, the checks and the
+diagnosis, and states for each step whether it has been done on the real Pi.
 
 ## Documentation
 
 - [Architecture and future structure](docs/architecture.md) · [Technical decisions](docs/decisions.md) · [ADR](docs/adr/README.md)
 - [MVP scope](docs/mvp-scope.md) · [Interface registry](docs/interfaces.md)
-- [Hardware and test evidence](docs/hardware.md) · [Raspberry Pi provisioning and Python environment](docs/provisioning.md) · [USB microphone capture](docs/audio-capture.md) · [Environmental sensors](docs/environment-sensors.md) · [BirdNET feasibility](docs/birdnet-feasibility.md) · [Audio pipeline: windows, inference, filtering](docs/audio-pipeline.md) · [Health monitoring](docs/health-monitoring.md)
+- [Installation and operations](docs/operations.md) · [Hardware and test evidence](docs/hardware.md) · [Raspberry Pi provisioning and Python environment](docs/provisioning.md) · [USB microphone capture](docs/audio-capture.md) · [Environmental sensors](docs/environment-sensors.md) · [BirdNET feasibility](docs/birdnet-feasibility.md) · [Audio pipeline: windows, inference, filtering](docs/audio-pipeline.md) · [Health monitoring](docs/health-monitoring.md)
 - [SCRUM and responsibilities](docs/scrum.md) · [Roadmap](docs/roadmap.md) · [Indexed backlog](docs/backlog.md) · [Sprint 1 review](docs/sprint1-review.md)
 - [MQTT and JSON](docs/mqtt.md) · [Mosquitto broker](docs/broker.md) · [Detection publishing](docs/detection-publishing.md) · [REST API](docs/api.md) · [Executable contracts](contracts/README.md) · [Daily aggregates](docs/daily-aggregates.md) · [Grafana dashboard](docs/dashboard.md)
-- [Privacy](docs/privacy.md) · [MVP validation](docs/acceptance.md)
+- [Privacy](docs/privacy.md) · [MVP validation](docs/acceptance.md) · [Sensor-to-dashboard demonstration](docs/pipeline-demo.md)
 - [GitHub and Wiki configuration](docs/github-management.md)
 - [How to contribute](CONTRIBUTING.md)
 
