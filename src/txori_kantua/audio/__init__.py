@@ -1,4 +1,4 @@
-"""Audio capture into RAM (issue #7) following ADR 0006.
+"""Audio capture into RAM and BirdNET inference (issues #7, #8, #15–#17), ADR 0006.
 
 ``devices``
     USB capture devices and native formats from ``/proc/asound``.
@@ -10,6 +10,11 @@
 ``birdnet``
     BirdNET V2.4 inference on one in-memory window (issue #8); needs the
     ``birdnet`` extra (numpy, ai-edge-litert).
+``pipeline``, ``listener``
+    Pooled 3 s windows, the bounded drop-oldest queue and the capture thread
+    that fills them, with reconnection (issue #15).
+``soak``
+    Long bounded run with a report: ``python -m txori_kantua.audio.soak --help``.
 ``corpus``, ``benchmark``
     Authorised evaluation corpus and the feasibility benchmark:
     ``python -m txori_kantua.audio.benchmark --help``.
