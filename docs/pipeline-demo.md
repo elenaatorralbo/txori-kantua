@@ -28,9 +28,12 @@ about 15 minutes and it is repeated once.
 
 1. Note the commit (`cat /opt/txori-kantua/app/COMMIT`) and the start time.
 2. Start the publisher with a 10-second interval so each condition gets several
-   readings, keeping its log:
+   readings, keeping its log. It connects as the MQTT user `sensors`: load its
+   credential first, as a user allowed to read it, or the broker rejects the
+   connection and nothing is stored:
 
    ```sh
+   set -a; . /etc/txori-kantua/mqtt/sensors.env; set +a
    TXORI_STATION_ID=station-01 python -m txori_kantua.environment.publisher \
        --interval 10 --seconds 600 2> sensors.log
    ```
