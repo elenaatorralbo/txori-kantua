@@ -4,11 +4,31 @@
 [health event](../contracts/mqtt/health.schema.json) every 30 s: CPU, used
 memory, SoC temperature, free disk, uptime and the status of each station
 service. Each event is validated against the contract before it leaves the
-process. **Panel and MQTT publication are pending:** the event goes to stdout
-(journald) until the publisher of [#18](https://github.com/elenaatorralbo/txori-kantua/issues/18)
-and the broker of [#13](https://github.com/elenaatorralbo/txori-kantua/issues/13)
-exist; the panel belongs to the Grafana work of
-[#21](https://github.com/elenaatorralbo/txori-kantua/issues/21).
+process and written to stdout (journald). With `--mqtt` it is also published
+on `txori/v1/{station_id}/health` (QoS 1, retained) as the MQTT user `monitor`,
+so ingest stores it in SQLite and the health panel of
+[#21](https://github.com/elenaatorralbo/txori-kantua/issues/21) can read it.
+
+> **Status.** MQTT publication is tested against the simulated broker
+> (`pytest tests/health`), including storage through the ingest path. It has
+> **not** been run on the Raspberry Pi with the installed unit: that run and
+> the stop/start check with the monitor as a service are still pending.
+
+## MQTT publication
+
+- Credentials come from the environment (`TXORI_MQTT_*`); the unit loads
+  `/etc/txori-kantua/mqtt/monitor.env`, written by
+  [`setup_broker.sh`](../deploy/mosquitto/setup_broker.sh). The ACL lets
+  `monitor` write only `…/health` and its own availability.
+- The broker being down does not stop the monitor. stdout keeps receiving
+  every event and at most 20 events (10 minutes at 30 s) wait for the
+  reconnection; older ones are dropped with a warning that carries the
+  `event_id`. Health is state: the dashboard needs the recent values, not a
+  backlog.
+- The message is retained, so a consumer must check `observed_at` before
+  showing it. The panel shows the age of the last event for that reason.
+- `--once --mqtt` waits for the broker confirmation and exits with 1 when it
+  does not arrive: useful as a manual check after installing.
 
 ## Fields
 
@@ -35,8 +55,11 @@ the contract; it is measured by the BirdNET benchmark of #8.
 | `inactive` (stopped), `failed`, unit not found, systemctl unavailable | `failed` |
 
 A controlled stop (`systemctl stop`) is **not healthy**. The monitored units
-are passed with `--service name=unit`; today only `station=txori-kantua.service`
-exists. Capture, inference, ingest and API are added as they are deployed.
+are passed with `--service name=unit`. The installed unit watches
+`station=txori-kantua.service` and `broker=mosquitto.service`. Capture,
+inference, ingest and API are added to `ExecStart` when their units exist
+([#29](https://github.com/elenaatorralbo/txori-kantua/issues/29)); a unit that
+is listed but not installed shows as `failed`, so do not list them earlier.
 
 ## Thresholds
 
@@ -70,15 +93,20 @@ sudo install -D -m 0644 deploy/journald/90-txori-journal.conf /etc/systemd/journ
 sudo systemctl restart systemd-journald
 sudo systemctl daemon-reload && sudo systemctl enable --now txori-health.service
 journalctl -u txori-health -o cat -n 5
+# Stored by ingest (needs the broker and ingest running):
+sqlite3 'file:/var/lib/txori-kantua/events.sqlite?mode=ro' \
+  "SELECT count(*), max(observed_at_ms) FROM health_events"
 ```
 
 The unit runs as a dynamic user without capabilities, 64 MiB memory and 5 %
-CPU. `systemctl show` needs no privileges.
+CPU, and can only open sockets to loopback. `systemctl show` needs no
+privileges. systemd reads the credential file as root; the dynamic user never
+needs access to `/etc/txori-kantua`.
 
 ## Acceptance criteria mapping
 
 | Criterion | Status |
 |---|---|
-| Panel shows resources and the last update of each service | Pending #21 (Grafana) and #13/#18 (transport). Fields ready |
-| Controlled stop of a service produces a non-healthy status | Implemented and tested; checked on the Pi with the station stopped (see PR) |
+| Panel shows resources and the last update of each service | Events reach SQLite over MQTT (simulated broker); the panel is part of #21. Pending on the Pi |
+| Controlled stop of a service produces a non-healthy status | Implemented and tested; checked on the Pi with the station stopped (PR #53). To repeat with the unit installed |
 | Logs rotate with a documented limit, no credentials or audio | journald drop-in above; JSON logs reviewed |
