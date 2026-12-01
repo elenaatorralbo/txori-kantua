@@ -1,6 +1,6 @@
 [Unit]
 Description=Txori Kantua health monitor (resources and service status, issue #24)
-After=ssh.service
+After=ssh.service mosquitto.service
 ConditionPathExists=!/boot/firmware/TXORI_DISABLED
 StartLimitIntervalSec=300
 StartLimitBurst=3
@@ -9,6 +9,10 @@ StartLimitBurst=3
 #   sudo install -m 0644 deploy/systemd/txori-health.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now txori-health.service
 # Events: journalctl -u txori-health -o cat | grep '"schema_version"'
+# MQTT: the credential of the "monitor" user is written by
+# deploy/mosquitto/setup_broker.sh. Without that file the broker rejects the
+# connection and the events only reach journald; the monitor keeps running.
+# Add one --service name=unit per deployed service (ingest, api, sensors...).
 
 [Service]
 Type=simple
@@ -17,7 +21,11 @@ WorkingDirectory=/opt/txori-kantua/app
 Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.health.monitor --interval 30
+Environment=TXORI_STATION_ID=station-01
+EnvironmentFile=-/etc/txori-kantua/mqtt/monitor.env
+ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.health.monitor --interval 30 --mqtt \
+    --disk-path /var/lib/txori-kantua \
+    --service station=txori-kantua.service --service broker=mosquitto.service
 Restart=on-failure
 RestartSec=30
 TimeoutStopSec=10
@@ -35,8 +43,11 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
-# systemctl show talks to systemd over the D-Bus Unix socket; nothing else.
-RestrictAddressFamilies=AF_UNIX
+# systemctl show talks to systemd over the D-Bus Unix socket; MQTT goes to the
+# loopback broker and nowhere else.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
 CapabilityBoundingSet=
 LogRateLimitIntervalSec=30
 LogRateLimitBurst=20
