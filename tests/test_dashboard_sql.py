@@ -27,8 +27,13 @@ def load(name):
 
 
 builder = load('build_dashboard')
-DASHBOARD = json.loads((ROOT / 'dashboards' / 'txori.json').read_text())
-PANELS = [panel for panel in DASHBOARD['panels'] if panel['type'] != 'row']
+DASHBOARDS = {path.name: json.loads(path.read_text()) for path in sorted((ROOT / 'dashboards').glob('txori*.json'))}
+OVERVIEW = DASHBOARDS['txori.json']
+#: Every panel that queries data, in every dashboard (the overview repeats some).
+PANELS = [panel for d in DASHBOARDS.values() for panel in d['panels'] if panel['type'] not in ('row', 'text')]
+#: Panels of the section dashboards: each one exactly once.
+SECTION_PANELS = [panel for name, d in DASHBOARDS.items() if name != 'txori.json'
+                  for panel in d['panels'] if panel['type'] not in ('row', 'text')]
 FROM, TO = '1794000000000', '1799999999999'  # from 6 November 2026 on
 
 
@@ -55,7 +60,8 @@ def test_committed_dashboard_and_query_reference_are_generated():
 
 
 def test_every_panel_query_runs_on_an_empty_database_without_rows_or_errors(store):
-    assert len(PANELS) == 19
+    assert len(SECTION_PANELS) == 19
+    assert len({p['title'] for p in SECTION_PANELS}) == 19
     for panel in PANELS:
         query = panel['targets'][0]['rawQueryText'].replace('$__from', FROM).replace('$__to', TO)
         rows = store.db.execute(query).fetchall()
@@ -179,3 +185,30 @@ def test_preview_data_is_labelled_synthetic_and_readable_from_a_read_only_copy(t
         assert any(row['value'] is None for row in run(db, 'light_raw'))  # the seeded sensor failure is a gap
     finally:
         db.close()
+
+
+def test_per_species_series_is_fetched_as_a_table_and_split_in_grafana():
+    # As a time series query the data source fails on an empty range
+    # ("can not convert to wide series") instead of showing "No data".
+    panel = next(p for p in PANELS if p['title'] == 'Detections per hour by species')
+    assert panel['targets'][0]['queryType'] == 'table'
+    assert panel['transformations'] == [{'id': 'prepareTimeSeries', 'options': {'format': 'multi'}}]
+
+
+def test_dashboards_work_as_tabs_with_an_explanation_on_each():
+    assert set(DASHBOARDS) == {f'{name}.json' for name in
+                               ('txori', 'txori-environment', 'txori-birds', 'txori-health', 'txori-trends')}
+    assert OVERVIEW['uid'] == 'txori-kantua'  # the home page keeps its address
+    titles = [d['title'] for d in DASHBOARDS.values()]
+    assert sorted(titles) == sorted(set(titles)) and all(t[0].isdigit() for t in titles)  # buttons in order
+    for name, dashboard in DASHBOARDS.items():
+        assert dashboard['links'] == builder.NAVIGATION, name
+        assert builder.TAG in dashboard['tags'] and dashboard['links'][0]['keepTime'] is True
+        first = dashboard['panels'][0]
+        assert first['type'] == 'text' and first['gridPos']['y'] == 0 and len(first['options']['content']) > 80, name
+        assert 'datasource' not in first
+    # Everything the overview shows is also in a section, with the same query.
+    by_title = {p['title']: p['targets'][0]['rawQueryText'] for p in SECTION_PANELS}
+    for panel in OVERVIEW['panels']:
+        if panel['type'] != 'text':
+            assert by_title[panel['title']] == panel['targets'][0]['rawQueryText'], panel['title']

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Run every panel of the provisioned dashboard through a live Grafana (#21).
+"""Run every panel of the provisioned dashboards through a live Grafana (#21).
 
     python tools/check_dashboard.py --grafana http://127.0.0.1:3000 \\
         --db /var/lib/txori-kantua/events.sqlite
 
-It reads the dashboard back from Grafana (so it checks what was imported, not
-the file in the repository), sends each panel query through the data source
-proxy exactly as the browser does and prints one Markdown row per panel. With
-``--db`` it also compares the species counts shown by Grafana with the same
-range counted directly in SQLite. Exit code 1 if a panel fails, the panel set
-differs from ``dashboards/txori.json`` or a count differs.
+It reads each dashboard of ``dashboards/txori*.json`` back from Grafana (so it
+checks what was imported, not the files in the repository), sends each panel
+query through the data source proxy exactly as the browser does and prints one
+Markdown row per panel. With ``--db`` it also compares the species counts shown
+by Grafana with the same range counted directly in SQLite. Exit code 1 if a
+panel fails, a dashboard is missing, its panels differ from the file or a count
+differs.
 
 Needs a Grafana user allowed to view the dashboard: anonymous viewer access,
 or a service-account token in the ``GRAFANA_TOKEN`` environment variable.
@@ -26,7 +27,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-EXPECTED = Path(__file__).resolve().parents[1] / 'dashboards' / 'txori.json'
+EXPECTED = sorted((Path(__file__).resolve().parents[1] / 'dashboards').glob('txori*.json'))
 SPANS = {'30d': 30 * 86400_000}
 
 
@@ -68,35 +69,39 @@ def main(argv=None) -> int:
     parser.add_argument('--hours', type=float, default=6, help='range used for the panels that follow the time picker')
     args = parser.parse_args(argv)
 
-    reply = call(args.grafana, '/api/dashboards/uid/txori-kantua')
-    if 'dashboard' not in reply:
-        print(f"dashboard not found in Grafana: {reply.get('message')}", file=sys.stderr)
-        return 1
-    panels = [p for p in reply['dashboard']['panels'] if p['type'] != 'row']
-    expected = [p['title'] for p in json.loads(EXPECTED.read_text())['panels'] if p['type'] != 'row']
     health = call(args.grafana, '/api/health')
     plugin = call(args.grafana, '/api/plugins/frser-sqlite-datasource/settings')
     end = int(time.time() * 1000)
     start = end - int(args.hours * 3600_000)
     failures = 0
+    species = {}
 
     print(f"- **Grafana:** {health.get('version', 'unknown')}; SQLite data source "
           f"{plugin.get('info', {}).get('version', 'unknown')}")
     print(f"- **Range:** last {args.hours:g} h, ending {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(end / 1000))}")
-    same = [p['title'] for p in panels] == expected
-    failures += not same
-    print(f"- **Panels in Grafana equal to dashboards/txori.json:** {'yes' if same else 'NO'} ({len(panels)} panels)\n")
-    print('| Panel | Unit | Rows | Result |')
-    print('|---|---|---|---|')
-    species = {}
-    for panel in panels:
-        span_start = end - SPANS[panel['timeFrom']] if panel.get('timeFrom') else start
-        rows, columns, error = run_panel(args.grafana, panel, span_start, end)
-        failures += bool(error)
-        unit = panel.get('fieldConfig', {}).get('defaults', {}).get('unit') or 'per column'
-        print(f"| {panel['title']} | {unit} | {rows} | {'ERROR: ' + error if error else 'ok' if rows else 'ok, no data'} |")
-        if panel['title'] == 'Detections by species' and not error:
-            species = dict(zip(columns.get('species', []), columns.get('detections', [])))
+    for path in EXPECTED:
+        wanted = json.loads(path.read_text())
+        reply = call(args.grafana, f"/api/dashboards/uid/{wanted['uid']}")
+        if 'dashboard' not in reply:
+            print(f"\n**{path.name}:** NOT FOUND in Grafana ({reply.get('message')})")
+            failures += 1
+            continue
+        panels = [p for p in reply['dashboard']['panels'] if p['type'] not in ('row', 'text')]
+        expected = [p['title'] for p in wanted['panels'] if p['type'] not in ('row', 'text')]
+        same = [p['title'] for p in panels] == expected
+        failures += not same
+        print(f"\n**{reply['dashboard']['title']}** (`{path.name}`): panels equal to the file: "
+              f"{'yes' if same else 'NO'} ({len(panels)} panels)\n")
+        print('| Panel | Unit | Rows | Result |')
+        print('|---|---|---|---|')
+        for panel in panels:
+            span_start = end - SPANS[panel['timeFrom']] if panel.get('timeFrom') else start
+            rows, columns, error = run_panel(args.grafana, panel, span_start, end)
+            failures += bool(error)
+            unit = panel.get('fieldConfig', {}).get('defaults', {}).get('unit') or 'per column'
+            print(f"| {panel['title']} | {unit} | {rows} | {'ERROR: ' + error if error else 'ok' if rows else 'ok, no data'} |")
+            if panel['title'] == 'Detections by species' and not error:
+                species = dict(zip(columns.get('species', []), columns.get('detections', [])))
 
     if args.db:
         db = sqlite3.connect(f'{Path(args.db).resolve().as_uri()}?mode=ro', uri=True)
