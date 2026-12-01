@@ -8,9 +8,10 @@ fresh Grafana reproduces the same panels without clicking anything.
 > **Status.** Verified on 30 November 2026 on a laptop: Grafana **13.0.2**
 > and data source **4.0.6** in a Linux **ARM64** container, with **synthetic**
 > data. Every panel query ran through Grafana and the species counts matched
-> the database (results below). **Nothing has been installed on the Raspberry
-> Pi**, and no real sensor event has been timed from sensor to panel: the
-> first acceptance criterion of #21 is still open.
+> the database (results below). On 1 December 2026 it was installed on the
+> Raspberry Pi with Grafana 13.3.2 and real sensor readings reached the
+> panels (see *Installation on the Raspberry Pi*). The physical run of #23
+> is still pending.
 
 ## Panels
 
@@ -84,35 +85,59 @@ the gaps can be seen. `runtime/` is ignored by Git.
 
 ## Installation on the Raspberry Pi
 
-**Not run.** Written from the Grafana and plugin documentation and from what
-the container needed; correct it in a PR when it is run.
+**Run on 1 December 2026** on the Raspberry Pi 5 (Debian 13, aarch64) with
+Grafana **13.3.2** from the Grafana apt repository and the data source
+**4.0.6**. These are the commands that worked; two differ from the plugin
+documentation and are marked.
 
 ```sh
-# 1. Grafana OSS from the Grafana apt repository (arm64), then the data source, pinned.
-sudo apt-get install -y grafana
-sudo grafana-cli plugins install frser-sqlite-datasource 4.0.6
+# 1. Grafana OSS from the Grafana apt repository (arm64).
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://apt.grafana.com/gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/grafana.gpg
+echo "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main" \
+  | sudo tee /etc/apt/sources.list.d/grafana.list
+sudo apt-get update && sudo apt-get install -y grafana
 
-# 2. Read-only access to the database: the grafana user joins the txori group.
+# 2. The data source, pinned. grafana-cli alone fails with "Could not find
+#    config defaults": give it the home path. Run as root, the plugin folder
+#    ends up owned by root and Grafana cannot install its own plugins: chown it.
+sudo grafana cli --homepath /usr/share/grafana --pluginsDir /var/lib/grafana/plugins \
+  plugins install frser-sqlite-datasource 4.0.6
+sudo chown -R grafana:grafana /var/lib/grafana/plugins
+
+# 3. Read-only access to the database: the grafana user joins the txori group.
 sudo usermod -aG txori grafana
 
-# 3. Provisioning files and dashboard.
+# 4. Provisioning files and dashboard.
 sudo install -m 0644 deploy/grafana/provisioning/datasources/txori.yml /etc/grafana/provisioning/datasources/
 sudo install -m 0644 deploy/grafana/provisioning/dashboards/txori.yml /etc/grafana/provisioning/dashboards/
-sudo install -D -m 0644 dashboards/txori.json /var/lib/grafana/dashboards/txori/txori.json
+sudo install -D -o grafana -g grafana -m 0644 dashboards/txori.json /var/lib/grafana/dashboards/txori/txori.json
 
-# 4. Start and check.
+# 5. Change the default admin password, start and check.
+sudo grafana cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini \
+  admin reset-admin-password '<new password>'
 sudo systemctl enable --now grafana-server
-python tools/check_dashboard.py --db /var/lib/txori-kantua/events.sqlite
+GRAFANA_TOKEN=<viewer service-account token> \
+  python tools/check_dashboard.py --db /var/lib/txori-kantua/events.sqlite
 ```
 
 `check_dashboard.py` needs to view the dashboard: either anonymous viewer
-access or a service-account token in `GRAFANA_TOKEN`. Change the default
-`admin` password on first login and keep Grafana on the local network.
+access or a service-account token in `GRAFANA_TOKEN` (a Viewer service
+account is enough). Keep Grafana on the local network.
 
-To record on the Pi, for ADR 0004 and for closing #21: Grafana and plugin
-versions, memory of `grafana-server` at rest, the slowest panel over 30 days
-(review criterion: 2 s), and the time from a physical sensor change to the
-panel (issue [#23](https://github.com/elenaatorralbo/txori-kantua/issues/23)).
+Result on the Pi, with ingest, the health monitor and the sensors publisher
+running against the real sensors:
+
+- 19 panels in Grafana equal to `dashboards/txori.json`; all ran without
+  error, empty ones show "No data".
+- Environment panels showed the six real readings of a one-minute run
+  (BME280 temperature, humidity, pressure and raw light), stored 0.02 s after
+  observation; with the 30 s refresh a reading is on the panel at most about
+  30 s after it is observed. The physical sensor-change run of #23 is still
+  to be done.
+- Service table: `station` and `broker` healthy; daily panels show today.
+- `grafana-server` resident memory after loading the dashboard: about 330 MB.
+- Not measured yet: the slowest panel over 30 days of data (criterion 2 s).
 
 ## Findings from the verification
 
@@ -149,6 +174,6 @@ macOS host, colima Linux aarch64, Docker 29.5.2:
 
 | Criterion of #21 | Status |
 |---|---|
-| A real sensor event appears on the dashboard within 60 s on the test network | **Open.** Needs the Pi with sensors, broker, ingest and Grafana. Design bound: storage delay plus the 30 s refresh |
+| A real sensor event appears on the dashboard within 60 s on the test network | Run on the Pi on 1/12: real readings stored 0.02 s after observation and returned by the panels; bound about 30 s with the 30 s refresh. To close with the timed physical changes of #23 and a dated report |
 | Species panels show the same count as storage | Tested against the schema with duplicates (`pytest tests/test_dashboard_sql.py`) and through a live Grafana with synthetic data. To repeat on the Pi with `check_dashboard.py` |
 | All channels show their unit and the imported dashboard reproduces the panels | Units tested per panel; provisioning from files reproduced all 19 panels in a clean Grafana. To repeat on the Pi |
