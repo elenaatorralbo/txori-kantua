@@ -30,7 +30,7 @@ The provisioning test reviews swap and dumps so that pages containing audio cann
 
 ## Allowed data and minimisation
 
-Candidate species, score, model version, observation/reception time, logical station, environmental values and technical health. Capture health may report numbers about the signal (level in dBFS, clipping ratio, dropped windows), never the signal. An approximate location for filtering may remain in local configuration; do not publish sensitive wildlife coordinates. Do not store voices, transcriptions, visitor identifiers or personal presence histories. PIR/touch trigger interaction, not profiles of people.
+Candidate species, score, model version, observation/reception time, logical station, environmental values and technical health. Capture health may report numbers about the signal (level in dBFS, clipping ratio, dropped windows), never the signal. An approximate location for filtering may remain in local configuration; do not publish sensitive wildlife coordinates. The species filter of #17 stores only a 0.5° grid cell, rounded before use ([audio-pipeline.md](audio-pipeline.md)). Do not store voices, transcriptions, visitor identifiers or personal presence histories. PIR/touch trigger interaction, not profiles of people.
 
 Retention proposed in ADR 007, pending capacity and team review. Purge and backup only of the necessary metadata. Credentials outside Git, rotated logs, minimal permissions and local access by default. A visible notice at the station will explain that it analyses sounds locally to detect birds and does not keep audio.
 
