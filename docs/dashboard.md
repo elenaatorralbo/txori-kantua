@@ -1,9 +1,16 @@
 # Grafana dashboard (issue #21)
 
-One dashboard, `dashboards/txori.json`, reads the SQLite event database
-read-only through the `frser-sqlite-datasource` data source
-([ADR 0004](adr/0004-visualization.md)). It is provisioned from files, so a
+Five linked dashboards, `dashboards/txori*.json`, read the SQLite event
+database read-only through the `frser-sqlite-datasource` data source
+([ADR 0004](adr/0004-visualization.md)). They are provisioned from files, so a
 fresh Grafana reproduces the same panels without clicking anything.
+
+They work as tabs: the buttons at the top of each one (*1 · Overview*,
+*2 · Environment*, *3 · Birds*, *4 · Station health*, *5 · Daily trends*) open
+the others and keep the selected time range. Each starts with a short note
+that says what it shows and how to read it, so a visitor does not need this
+document. The overview (`txori.json`, uid `txori-kantua`) is the home page and
+repeats the key panels of the sections with the same queries.
 
 > **Status.** Verified on 30 November 2026 on a laptop: Grafana **13.0.2**
 > and data source **4.0.6** in a Linux **ARM64** container, with **synthetic**
@@ -15,23 +22,26 @@ fresh Grafana reproduces the same panels without clicking anything.
 
 ## Panels
 
-| Row | Panel | Unit | What "no data" looks like |
+| Dashboard | Panel | Unit | What "no data" looks like |
 |---|---|---|---|
-| Environment | Latest readings | stored unit of each channel, as a column | quality `error`/`unavailable` and an empty value |
+| 2 · Environment | Latest readings | stored unit of each channel, as a column | quality `error`/`unavailable` and an empty value |
 | | Temperature | °C | break in the line |
 | | Relative humidity | % | break in the line |
 | | Pressure | hPa, absolute | break in the line |
 | | Light (raw) | raw 0..1000, **not lux** | break in the line |
-| Birds | Detections in range, Species in range | count | 0 |
+| 3 · Birds | Detections in range, Species in range | count | 0 |
 | | Detections per hour by species | count per UTC hour | no bar |
 | | Detections by species | count, max confidence, last detected | empty table |
 | | Latest detections | time, species, confidence, `event_id` | empty table |
-| Station health | Services: declared status and last update | status, time, age in s | age turns red above 120 s |
+| 4 · Station health | Services: declared status and last update | status, time, age in s | age turns red above 120 s |
 | | MQTT availability: last transition | online/offline, time | empty table |
 | | CPU, SoC temperature, Memory used, Disk free | %, °C, bytes, bytes | break in the line |
-| Daily trends | Detections per day | count per Europe/Madrid day | no bar for a day without data |
+| 5 · Daily trends | Detections per day | count per Europe/Madrid day | no bar for a day without data |
 | | Daily temperature | °C, min/mean/max | break in the line |
 | | Daily coverage | minutes and % of telemetry | no row for a day without data |
+
+*1 · Overview* repeats Latest readings, Services, Detections and Species in
+range and Temperature, with the same queries and rules.
 
 Rules the panels follow:
 
@@ -58,7 +68,7 @@ they do not fail.
 The JSON is generated. Edit `tools/build_dashboard.py` and run:
 
 ```sh
-python tools/build_dashboard.py     # rewrites dashboards/txori.json and dashboards/queries.sql
+python tools/build_dashboard.py     # rewrites dashboards/txori*.json and dashboards/queries.sql
 python -m pytest tests/test_dashboard_sql.py
 ```
 
@@ -111,7 +121,8 @@ sudo usermod -aG txori grafana
 # 4. Provisioning files and dashboard.
 sudo install -m 0644 deploy/grafana/provisioning/datasources/txori.yml /etc/grafana/provisioning/datasources/
 sudo install -m 0644 deploy/grafana/provisioning/dashboards/txori.yml /etc/grafana/provisioning/dashboards/
-sudo install -D -o grafana -g grafana -m 0644 dashboards/txori.json /var/lib/grafana/dashboards/txori/txori.json
+sudo install -d -o grafana -g grafana /var/lib/grafana/dashboards/txori
+sudo install -o grafana -g grafana -m 0644 dashboards/txori*.json /var/lib/grafana/dashboards/txori/
 
 # 5. Change the default admin password, start and check.
 sudo grafana cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini \

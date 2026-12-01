@@ -1,12 +1,12 @@
 {
   "uid": "txori-kantua",
-  "title": "Txori Kantua",
+  "title": "1 · Overview",
   "tags": [
     "txori-kantua"
   ],
-  "description": "Environmental readings, bird detections and station health read from SQLite (ADR 0004).",
+  "description": "What the station sees right now: latest readings, birds and service state. Read from SQLite (ADR 0004).",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "editable": false,
   "graphTooltip": 1,
   "timezone": "Europe/Madrid",
@@ -30,20 +30,36 @@
   "annotations": {
     "list": []
   },
-  "links": [],
+  "links": [
+    {
+      "title": "Sections",
+      "type": "dashboards",
+      "tags": [
+        "txori-kantua"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
   "panels": [
     {
       "id": 1,
-      "type": "row",
-      "title": "Environment",
-      "collapsed": false,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "**What the station sees right now.** Latest sensor readings, birds detected in the selected range and the state\nof each service. Open a section with the buttons above for the detail; they keep the time range.\nTimes are shown in Europe/Madrid. Everything comes from the station's own database, read-only.\nAn **Age** in red (over 120 s) means that part of the station has stopped reporting."
+      },
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 1
-      },
-      "panels": []
+        "h": 3
+      }
     },
     {
       "id": 2,
@@ -171,642 +187,19 @@
         "showHeader": true,
         "cellHeight": "sm"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 7
+      },
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 24,
-        "h": 7
       }
     },
     {
       "id": 3,
-      "type": "timeseries",
-      "title": "Temperature",
-      "description": "BME280 air temperature in °C. A break in the line is missing data (sensor failure or station stopped), never a zero.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'temperature' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'temperature' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "Temperature",
-          "decimals": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "id": 4,
-      "type": "timeseries",
-      "title": "Relative humidity",
-      "description": "BME280 relative humidity in %. A break in the line is missing data (sensor failure or station stopped), never a zero.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'humidity' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'humidity' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "Humidity",
-          "decimals": 1,
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "id": 5,
-      "type": "timeseries",
-      "title": "Pressure",
-      "description": "BME280 absolute pressure in hPa (not reduced to sea level). A break in the line is missing data (sensor failure or station stopped), never a zero.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'pressure' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'pressure' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "pressurehpa",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "Pressure",
-          "decimals": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "id": 6,
-      "type": "timeseries",
-      "title": "Light (raw)",
-      "description": "Grove light sensor, raw 0..1000 per mille of the supply. It is NOT lux: there is no validated conversion. A break in the line is missing data (sensor failure or station stopped), never a zero.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'light' AND unit = 'raw' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'light' AND unit = 'raw' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: raw",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "Light",
-          "decimals": 0,
-          "min": 0,
-          "max": 1000
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "id": 7,
-      "type": "row",
-      "title": "Birds",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 8,
-      "type": "stat",
-      "title": "Detections in range",
-      "description": "Stored detection events in the selected range. Observations, not individual birds.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "queryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "noValue": "No data",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 25,
-        "w": 4,
-        "h": 4
-      }
-    },
-    {
-      "id": 9,
-      "type": "stat",
-      "title": "Species in range",
-      "description": "Different scientific names among those detections.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "queryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "noValue": "No data",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 4,
-        "y": 25,
-        "w": 4,
-        "h": 4
-      }
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Detections per hour by species",
-      "description": "Detection events per UTC hour, one series per species. An hour without a bar had no detection stored; that alone does not mean no birds, the station may not have been listening.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT (observed_at_ms / 3600000) * 3600 AS time, scientific_name AS species, count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY 1, 2 ORDER BY 1, 2",
-          "queryText": "SELECT (observed_at_ms / 3600000) * 3600 AS time, scientific_name AS species, count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY 1, 2 ORDER BY 1, 2",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 1,
-            "fillOpacity": 60,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "${__field.labels.species}",
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "transformations": [
-        {
-          "id": "prepareTimeSeries",
-          "options": {
-            "format": "multi"
-          }
-        }
-      ],
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 25,
-        "w": 16,
-        "h": 8
-      }
-    },
-    {
-      "id": 11,
-      "type": "table",
-      "title": "Detections by species",
-      "description": "Count per species in the selected range. It is the same count the database holds: SELECT count(*) FROM detections for that range. Confidence is a model score.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT scientific_name AS species, count(*) AS detections, round(max(confidence), 2) AS max_confidence, max(observed_at_ms) / 1000 AS last_detected FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY scientific_name ORDER BY detections DESC, species",
-          "queryText": "SELECT scientific_name AS species, count(*) AS detections, round(max(confidence), 2) AS max_confidence, max(observed_at_ms) / 1000 AS last_detected FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY scientific_name ORDER BY detections DESC, species",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "last_detected"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsIso"
-              },
-              {
-                "id": "displayName",
-                "value": "Last detected"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "max_confidence"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Max confidence"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 33,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "id": 12,
-      "type": "table",
-      "title": "Latest detections",
-      "description": "Most recent 200 detection events of the range, with the event_id used to trace them.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, scientific_name AS species, round(confidence, 2) AS confidence, event_id FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms DESC LIMIT 200",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, scientific_name AS species, round(confidence, 2) AS confidence, event_id FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms DESC LIMIT 200",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsIso"
-              },
-              {
-                "id": "displayName",
-                "value": "Observed at"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 33,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "id": 13,
-      "type": "row",
-      "title": "Station health",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 41,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 14,
       "type": "table",
       "title": "Services: declared status and last update",
       "description": "Status of each service in the last health event and when that event was produced. The message is retained: above 120 s the status is stale and must not be trusted.",
@@ -939,22 +332,22 @@
         "showHeader": true,
         "cellHeight": "sm"
       },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 7
+      },
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 42,
-        "w": 12,
-        "h": 7
       }
     },
     {
-      "id": 15,
-      "type": "table",
-      "title": "MQTT availability: last transition",
-      "description": "Last online/offline message of each service. An offline from a Last Will carries the connection time, so the reception time is shown.",
+      "id": 4,
+      "type": "stat",
+      "title": "Detections in range",
+      "description": "Stored detection events in the selected range. Observations, not individual birds.",
       "targets": [
         {
           "refId": "A",
@@ -963,450 +356,8 @@
             "uid": "txori-sqlite"
           },
           "queryType": "table",
-          "rawQueryText": "SELECT service, status, max(received_at_ms) / 1000 AS last_update FROM availability_transitions GROUP BY station_id, service ORDER BY service",
-          "queryText": "SELECT service, status, max(received_at_ms) / 1000 AS last_update FROM availability_transitions GROUP BY station_id, service ORDER BY service",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "status"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "healthy": {
-                        "color": "green",
-                        "index": 0
-                      },
-                      "degraded": {
-                        "color": "yellow",
-                        "index": 1
-                      },
-                      "failed": {
-                        "color": "red",
-                        "index": 2
-                      },
-                      "online": {
-                        "color": "green",
-                        "index": 3
-                      },
-                      "offline": {
-                        "color": "red",
-                        "index": 4
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "last_update"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsIso"
-              },
-              {
-                "id": "displayName",
-                "value": "Last update"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 42,
-        "w": 12,
-        "h": 7
-      }
-    },
-    {
-      "id": 16,
-      "type": "timeseries",
-      "title": "CPU",
-      "description": "Whole-device CPU averaged over each 30 s interval. Budget line at 90 %.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.cpu_percent') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.cpu_percent') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "line"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "CPU",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 49,
-        "w": 6,
-        "h": 7
-      }
-    },
-    {
-      "id": 17,
-      "type": "timeseries",
-      "title": "SoC temperature",
-      "description": "Raspberry Pi SoC temperature. Budget line at 80 °C (ADR 0001).",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.cpu_temperature_c') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.cpu_temperature_c') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "line"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "SoC",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "decimals": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 49,
-        "w": 6,
-        "h": 7
-      }
-    },
-    {
-      "id": 18,
-      "type": "timeseries",
-      "title": "Memory used",
-      "description": "MemTotal - MemAvailable. Budget line at 3 GiB of 4 GiB.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.memory_used_bytes') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.memory_used_bytes') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "line"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "Used",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 3221225472
-              }
-            ]
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 49,
-        "w": 6,
-        "h": 7
-      }
-    },
-    {
-      "id": 19,
-      "type": "timeseries",
-      "title": "Disk free",
-      "description": "Free space where the database lives. Below 1 GiB the station is in degraded mode (ADR 0007).",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.disk_free_bytes') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "queryText": "SELECT observed_at_ms / 1000 AS time, json_extract(payload, '$.disk_free_bytes') AS value FROM health_events WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "noValue": "No data",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "line"
-            },
-            "insertNulls": 90000
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "Free",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1073741824
-              }
-            ]
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 49,
-        "w": 6,
-        "h": 7
-      }
-    },
-    {
-      "id": 20,
-      "type": "row",
-      "title": "Daily trends (Europe/Madrid days)",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 56,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 21,
-      "type": "timeseries",
-      "title": "Detections per day",
-      "description": "Last 30 days regardless of the selected range. A day without a bar has NO DATA (the station stored nothing). A day with data and zero detections is in the coverage table with 0.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "time series",
-          "rawQueryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.detections_total') AS detections FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
-          "queryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.detections_total') AS detections FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
+          "rawQueryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "queryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
           "timeColumns": [
             "time",
             "last_update",
@@ -1418,53 +369,97 @@
         "defaults": {
           "unit": "none",
           "noValue": "No data",
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 1,
-            "fillOpacity": 60,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
           "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "Detections",
-          "decimals": 0,
-          "min": 0
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
         },
         "overrides": []
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "timeFrom": "30d",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
       },
       "gridPos": {
         "x": 0,
-        "y": 57,
-        "w": 12,
-        "h": 8
+        "y": 10,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
       }
     },
     {
-      "id": 22,
+      "id": 5,
+      "type": "stat",
+      "title": "Species in range",
+      "description": "Different scientific names among those detections.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "queryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 10,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 6,
       "type": "timeseries",
-      "title": "Daily temperature",
-      "description": "Minimum, mean and maximum of the valid readings of each local day. Last 30 days.",
+      "title": "Temperature",
+      "description": "BME280 air temperature in °C. A break in the line is missing data (sensor failure or station stopped), never a zero.",
       "targets": [
         {
           "refId": "A",
@@ -1473,8 +468,8 @@
             "uid": "txori-sqlite"
           },
           "queryType": "time series",
-          "rawQueryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.environment.temperature.min') AS min, json_extract(payload, '$.environment.temperature.mean') AS mean, json_extract(payload, '$.environment.temperature.max') AS max FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
-          "queryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.environment.temperature.min') AS min, json_extract(payload, '$.environment.temperature.mean') AS mean, json_extract(payload, '$.environment.temperature.max') AS max FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
+          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'temperature' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'temperature' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
           "timeColumns": [
             "time",
             "last_update",
@@ -1490,16 +485,17 @@
             "drawStyle": "line",
             "lineWidth": 1,
             "fillOpacity": 8,
-            "showPoints": "always",
+            "showPoints": "auto",
             "spanNulls": false,
             "thresholdsStyle": {
               "mode": "off"
             },
-            "insertNulls": 129600000
+            "insertNulls": 90000
           },
           "color": {
             "mode": "palette-classic"
           },
+          "displayName": "Temperature",
           "decimals": 1
         },
         "overrides": []
@@ -1515,104 +511,15 @@
           "sort": "desc"
         }
       },
-      "timeFrom": "30d",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      },
       "gridPos": {
         "x": 12,
-        "y": 57,
+        "y": 10,
         "w": 12,
         "h": 8
-      }
-    },
-    {
-      "id": 23,
-      "type": "table",
-      "title": "Daily coverage",
-      "description": "One row per local day WITH data; absent days had no event at all. Telemetry coverage is the share of minutes with any station event: it shows the station was alive, not that it was listening. Do not use it to compute bird rates.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT day, json_extract(payload, '$.detections_total') AS detections, json_array_length(payload, '$.species') AS species, json_extract(payload, '$.coverage.minutes_with_data') AS minutes_with_data, json_extract(payload, '$.coverage.minutes_in_day') AS minutes_in_day, round(100.0 * json_extract(payload, '$.coverage.minutes_with_data') / json_extract(payload, '$.coverage.minutes_in_day'), 1) AS telemetry_coverage FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day DESC",
-          "queryText": "SELECT day, json_extract(payload, '$.detections_total') AS detections, json_array_length(payload, '$.species') AS species, json_extract(payload, '$.coverage.minutes_with_data') AS minutes_with_data, json_extract(payload, '$.coverage.minutes_in_day') AS minutes_in_day, round(100.0 * json_extract(payload, '$.coverage.minutes_with_data') / json_extract(payload, '$.coverage.minutes_in_day'), 1) AS telemetry_coverage FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day DESC",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "telemetry_coverage"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "displayName",
-                "value": "Telemetry coverage"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "minutes_with_data"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Minutes with data"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "minutes_in_day"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Minutes in day"
-              }
-            ]
-          }
-        ]
       },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "timeFrom": "30d",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "txori-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 65,
-        "w": 24,
-        "h": 8
       }
     }
   ]

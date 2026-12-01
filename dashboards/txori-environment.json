@@ -1,0 +1,474 @@
+{
+  "uid": "txori-environment",
+  "title": "2 · Environment",
+  "tags": [
+    "txori-kantua"
+  ],
+  "description": "Temperature, humidity, pressure and light over time. Read from SQLite (ADR 0004).",
+  "schemaVersion": 39,
+  "version": 3,
+  "editable": false,
+  "graphTooltip": 1,
+  "timezone": "Europe/Madrid",
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Sections",
+      "type": "dashboards",
+      "tags": [
+        "txori-kantua"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "**Environment.** BME280 temperature, humidity and absolute pressure, and the Grove light sensor, every 30 s.\n**A break in a line is missing data** (sensor failure or station stopped), never a zero.\nLight is in **raw** units 0–1000, not lux: there is no validated conversion. The table gives the unit and quality of each channel."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Latest readings",
+      "description": "Last environment event received, whatever the selected range. Each channel with its stored unit and quality. Age above 120 s means the sensors are not reporting.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT metric, CASE WHEN quality = 'ok' THEN value END AS value, unit, quality, observed_at_ms / 1000 AS time, CAST(strftime('%s','now') AS INTEGER) - observed_at_ms / 1000 AS age_seconds FROM environment_readings WHERE event_id = (SELECT event_id FROM environment_events ORDER BY observed_at_ms DESC LIMIT 1) ORDER BY metric",
+          "queryText": "SELECT metric, CASE WHEN quality = 'ok' THEN value END AS value, unit, quality, observed_at_ms / 1000 AS time, CAST(strftime('%s','now') AS INTEGER) - observed_at_ms / 1000 AS age_seconds FROM environment_readings WHERE event_id = (SELECT event_id FROM environment_events ORDER BY observed_at_ms DESC LIMIT 1) ORDER BY metric",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "age_seconds"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 120
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Age"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "displayName",
+                "value": "Observed at"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "quality"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ok": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "unavailable": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "error": {
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Temperature",
+      "description": "BME280 air temperature in °C. A break in the line is missing data (sensor failure or station stopped), never a zero.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "time series",
+          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'temperature' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'temperature' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "No data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "insertNulls": 90000
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "Temperature",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Relative humidity",
+      "description": "BME280 relative humidity in %. A break in the line is missing data (sensor failure or station stopped), never a zero.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "time series",
+          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'humidity' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'humidity' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "insertNulls": 90000
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "Humidity",
+          "decimals": 1,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Pressure",
+      "description": "BME280 absolute pressure in hPa (not reduced to sea level). A break in the line is missing data (sensor failure or station stopped), never a zero.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "time series",
+          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'pressure' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'pressure' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pressurehpa",
+          "noValue": "No data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "insertNulls": 90000
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "Pressure",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Light (raw)",
+      "description": "Grove light sensor, raw 0..1000 per mille of the supply. It is NOT lux: there is no validated conversion. A break in the line is missing data (sensor failure or station stopped), never a zero.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "time series",
+          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'light' AND unit = 'raw' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE WHEN quality = 'ok' THEN value END AS value FROM environment_readings WHERE metric = 'light' AND unit = 'raw' AND observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: raw",
+          "noValue": "No data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "insertNulls": 90000
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "Light",
+          "decimals": 0,
+          "min": 0,
+          "max": 1000
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    }
+  ]
+}
