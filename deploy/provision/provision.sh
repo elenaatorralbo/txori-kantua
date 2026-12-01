@@ -111,6 +111,14 @@ if id "$APP_USER" >/dev/null 2>&1; then
 else
   run useradd --system --home-dir "$APP_HOME" --shell /usr/sbin/nologin "$APP_USER"
 fi
+# The health monitor runs as its own user with no groups: it only reads
+# /proc and asks systemd for unit states (deploy/systemd/txori-health.service).
+MONITOR_USER="${TXORI_MONITOR_USER:-txori-monitor}"
+if id "$MONITOR_USER" >/dev/null 2>&1; then
+  log "$MONITOR_USER already exists"
+else
+  run useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$MONITOR_USER"
+fi
 
 # --------------------------------------------------------------------------
 # 4. Directories
