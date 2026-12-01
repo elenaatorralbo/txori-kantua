@@ -167,11 +167,11 @@ with Javier; nothing in the schema is changed by this issue.
 
 ## Known limitations
 
-- Only the corpus benchmark and the wrapper exist. Continuous capture
-  ([#15](https://github.com/elenaatorralbo/txori-kantua/issues/15)),
+- This page covers the feasibility measurement only. Continuous capture
+  ([#15](https://github.com/elenaatorralbo/txori-kantua/issues/15)), the
   inference service ([#16](https://github.com/elenaatorralbo/txori-kantua/issues/16))
   and filtering ([#17](https://github.com/elenaatorralbo/txori-kantua/issues/17))
-  are Sprint 2.
+  are described in [audio-pipeline.md](audio-pipeline.md).
 - Five recordings show that the pipeline works; they do not measure recognition
   quality. That is [#25](https://github.com/elenaatorralbo/txori-kantua/issues/25).
 - Windows do not overlap. BirdNET-Analyzer can overlap windows for better
