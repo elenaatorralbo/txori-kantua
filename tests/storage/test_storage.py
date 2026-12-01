@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 
 import pytest
 from txori_kantua.storage import Store, connect_reader
-from txori_kantua.messaging.events import new_detection, new_environment, reading
+from txori_kantua.messaging.events import new_detection, new_environment, new_health, reading
 
 
 def detection(**kw):
@@ -70,4 +70,57 @@ def test_late_observation_cannot_destroy_archived_daily_projection(tmp_path):
     with pytest.raises(ValueError,match='archived'): store.insert('environment',late)
     store.project_day('station-01',date(2026,1,10))
     assert store.db.execute('SELECT payload FROM daily_summaries').fetchone()[0]==original
+    store.close()
+
+
+def saved_days(store):
+    return {row['day']: json.loads(row['payload']) for row in
+            store.db.execute('SELECT day,payload FROM daily_summaries ORDER BY day')}
+
+
+def test_refresh_keeps_current_day_projection_equal_to_storage(tmp_path):
+    store=Store(tmp_path/'db'); now=datetime(2026,11,17,12,tzinfo=timezone.utc)
+    store.insert('detection',detection())
+    assert store.refresh_projections(now=now) == [('station-01','2026-11-17')]
+    assert saved_days(store)['2026-11-17']['detections_total'] == 1
+    assert store.refresh_projections(now=now) == []  # nothing new: no rewrite
+    # A new event of the same day invalidates the row; the next refresh rebuilds it.
+    store.insert('detection',detection(observed_at='2026-11-17T10:00:03Z',window_end='2026-11-17T10:00:06Z',
+                                       scientific_name='Parus major'))
+    assert store.refresh_projections(now=now) == [('station-01','2026-11-17')]
+    day=saved_days(store)['2026-11-17']
+    stored=store.db.execute('SELECT count(*) FROM detections').fetchone()[0]
+    assert day['detections_total'] == stored == 2
+    assert {s['scientific_name'] for s in day['species']} == {'Turdus merula','Parus major'}
+    store.close()
+
+
+def test_refresh_catches_up_old_days_bounded_and_leaves_empty_days_absent(tmp_path):
+    store=Store(tmp_path/'db'); now=datetime(2026,11,17,12,tzinfo=timezone.utc)
+    for day in ('2026-11-13','2026-11-15','2026-11-17'):
+        store.insert('health',new_health(station_id='station-01',observed_at=day+'T10:00:00Z',
+                                         services={'station':'healthy'}))
+    assert store.refresh_projections(now=now,limit=2) == [('station-01','2026-11-17'),('station-01','2026-11-15')]
+    assert store.refresh_projections(now=now,limit=2) == [('station-01','2026-11-13')]
+    days=saved_days(store)
+    # 14 and 16 November had no event: no row at all, not a row with zeros.
+    assert list(days) == ['2026-11-13','2026-11-15','2026-11-17']
+    # Telemetry without detections: zero detections, but with coverage.
+    assert days['2026-11-15']['detections_total'] == 0
+    assert days['2026-11-15']['coverage']['minutes_with_data'] == 1
+    with pytest.raises(ValueError): store.refresh_projections(limit=0)
+    store.close()
+
+
+def test_refresh_does_not_touch_a_sealed_day(tmp_path):
+    store=Store(tmp_path/'db')
+    store.insert('environment',new_environment(station_id='station-01',observed_at='2026-01-10T10:00:00Z',
+                                               readings={'temperature':reading(12,'degC')}))
+    now=datetime(2026,11,17,tzinfo=timezone.utc)
+    store.maintain(now=now)
+    original=store.db.execute('SELECT payload,sealed FROM daily_summaries').fetchone()
+    assert original['sealed'] == 1
+    store.insert('detection',detection())
+    store.refresh_projections(now=now,limit=31)
+    assert store.db.execute("SELECT payload FROM daily_summaries WHERE day='2026-01-10'").fetchone()[0] == original['payload']
     store.close()

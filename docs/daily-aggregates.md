@@ -3,10 +3,30 @@
 `txori_kantua.aggregates.daily_summaries` turns stored contract events into
 the `DailySummary` items of `GET /api/v1/summaries/daily`
 ([OpenAPI](../contracts/openapi.yaml)). It is a pure function: the API of
-[#20](https://github.com/elenaatorralbo/txori-kantua/issues/20) can call it,
-and the dashboards of [#21](https://github.com/elenaatorralbo/txori-kantua/issues/21)
-must reproduce the same rules in SQL (ADR 0004). The `daily_summaries` table
-of ADR 0003 is a projection that can be rebuilt from the base tables.
+[#20](https://github.com/elenaatorralbo/txori-kantua/issues/20) calls it, and
+the dashboards of [#21](https://github.com/elenaatorralbo/txori-kantua/issues/21)
+read its saved result instead of reproducing the rules in SQL. The
+`daily_summaries` table of ADR 0003 is a projection that can be rebuilt from
+the base tables.
+
+## Projection for the dashboard
+
+SQLite has no time zones, so a SQL copy of the local-day rule would be wrong on
+the clock-change days. Instead ingest keeps the `daily_summaries` table up to
+date with the output of this function, and Grafana reads that table:
+
+- Every minute, after retention maintenance, ingest calls
+  `Store.refresh_projections()`: it saves the summary of the local days that
+  have events but no saved row, newest first, **at most two days per minute**.
+- Storing an event drops the saved row of its day, so the current day is
+  rebuilt within the next minute and the dashboard count equals the stored
+  count with at most that delay. Older days without a row (data from before
+  this change, or a late event) are caught up one per minute.
+- A day without events gets **no row**. A sealed day (already purged by
+  retention) is never rebuilt.
+- Cost: rebuilding a full day of 30-second telemetry (2,880 environment and
+  2,880 health events plus 480 detections) took 28 ms on a development laptop.
+  **Not measured on the Raspberry Pi.**
 
 ## Rules
 
@@ -22,6 +42,8 @@ of ADR 0003 is a projection that can be rebuilt from the base tables.
 
 ## For the dashboard (#21)
 
+- Read `daily_summaries.payload` with `json_extract`/`json_each`; use
+  `start_utc` as the time of the day, not `day || 'T00:00:00Z'`.
 - Show a day absent from the result as a gap ("no data"), not as a 0 bar.
 - Show telemetry coverage next to counts and audio coverage as unknown.
   Never use telemetry minutes as the denominator of bird rates.
