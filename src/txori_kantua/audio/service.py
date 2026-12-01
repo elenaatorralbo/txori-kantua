@@ -37,7 +37,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from .birdnet import DEFAULT_MODEL_DIR, PRECISIONS, BirdNet
-from .filtering import ConfidenceFilter
+from .filtering import add_filter_arguments, filter_from_args
 from .listener import CaptureWorker, auto_device
 from .pipeline import Inference, PublishingPipeline, WindowPool, WindowQueue
 from ..health import jsonlog
@@ -157,18 +157,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--threads", type=int, default=int(env("TXORI_BIRDNET_THREADS", "1")))
     p.add_argument("--device", default=env("TXORI_AUDIO_DEVICE"),
                    help="ALSA device; default: first USB capture card, looked up on every reconnection")
-    p.add_argument("--threshold", type=float, default=float(env("TXORI_CONFIDENCE_THRESHOLD", "0.5")),
-                   help="confidence threshold")
     p.add_argument("--queue", type=int, default=2, help="windows waiting for inference (ADR 0006: 2)")
     p.add_argument("--metrics-interval", type=float, default=60.0)
     p.add_argument("--max-consecutive-errors", type=int, default=5)
     p.add_argument("--minutes", type=float, default=0.0, help="stop after this time; 0 runs until stopped")
     p.add_argument("--dry-run", action="store_true", help="no MQTT: print events to stdout")
+    add_filter_arguments(p)
     return p
 
 
 def make_filter(args: argparse.Namespace):
-    return ConfidenceFilter(args.threshold)
+    return filter_from_args(args)
 
 
 def main(argv: Sequence[str] | None = None, *,

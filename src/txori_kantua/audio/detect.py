@@ -36,7 +36,7 @@ import numpy as np
 
 from . import corpus
 from .birdnet import DEFAULT_MODEL_DIR, PRECISIONS, BirdNet
-from .filtering import ConfidenceFilter
+from .filtering import ConfidenceFilter, add_filter_arguments, filter_from_args, load_filter_config
 from .mic_check import header
 from .pipeline import LATENCY_BUDGET_S, Inference, WindowPool
 from ..messaging.timestamps import format_timestamp, parse_timestamp
@@ -88,6 +88,7 @@ class CorpusRun:
     stats: dict[str, int]
     latency: dict[str, Any]
     candidate_floor: float
+    filter_stats: dict[str, int] = field(default_factory=dict)
 
     @property
     def events(self) -> list[dict[str, Any]]:
@@ -120,7 +121,8 @@ def run_corpus(model, filter_, decoded: Sequence[tuple[corpus.Recording, np.ndar
             result.events += events
             result.species.update(e["species"]["scientific_name"] for e in events)
         results.append(result)
-    return CorpusRun(results, dict(inference.stats), inference.latency(), inference.candidate_floor)
+    return CorpusRun(results, dict(inference.stats), inference.latency(), inference.candidate_floor,
+                     dict(filter_.stats))
 
 
 # ---------------------------------------------------------------------------
@@ -172,6 +174,8 @@ def report(runs: Sequence[CorpusRun], model, filter_, *, observed_at: str) -> tu
         f"{model.runtime_version}, threads {model.num_threads or 'default'}, {len(model.labels)} labels.",
         f"- Filter: `{getattr(filter_, 'revision', type(filter_).__name__)}`, threshold "
         f"{getattr(filter_, 'threshold', 'n/a')}; candidate floor {first.candidate_floor}.",
+        "- Filter decisions on candidates (first run): "
+        + (", ".join(f"{k} {v}" for k, v in sorted(first.filter_stats.items())) or "none") + ".",
         f"- Observation times: synthetic, from `{observed_at}` (one hour per recording, 3 s per window).",
         "",
         "## Windows",
@@ -214,18 +218,56 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model-dir", default=str(DEFAULT_MODEL_DIR))
     p.add_argument("--precision", choices=PRECISIONS, default="fp32")
     p.add_argument("--threads", type=int, default=1)
-    p.add_argument("--threshold", type=float, default=0.5,
-                   help="confidence threshold of the threshold-only filter")
     p.add_argument("--runs", type=int, default=2, help="passes over the corpus (≥ 2 to check reproducibility)")
     p.add_argument("--observed-at", default=DEFAULT_OBSERVED_AT,
                    help="synthetic start time of the first window (RFC 3339 UTC)")
     p.add_argument("--cache", default=str(corpus.DEFAULT_CACHE), help="corpus cache directory")
     p.add_argument("--events", help="also write the first run's events as JSON lines here")
+    p.add_argument("--sweep", type=float, nargs="*", metavar="T",
+                   help="also tabulate thresholds T (default 0.1 0.3 0.5 0.7 0.9) with and without context")
+    add_filter_arguments(p)
     return p
 
 
 def make_filter(args: argparse.Namespace):
-    return ConfidenceFilter(args.threshold)
+    return filter_from_args(args)
+
+
+SWEEP = (0.1, 0.3, 0.5, 0.7, 0.9)
+
+
+def sweep(model, decoded, config_path, thresholds: Sequence[float], *, observed_at: str) -> str:
+    """Own-species windows and other-species events per threshold, with and without context.
+
+    One pass accepts everything above the candidate floor without context, a
+    second applies the seasonal/regional allowlist only; each threshold is then
+    applied to the scores. "Other species" in a single-species recording are
+    not necessarily wrong (birds sing together), so they only indicate how
+    much each setting lets through; #25 measures real precision.
+    """
+    floor = min(thresholds)
+    plain = run_corpus(model, ConfidenceFilter(floor), decoded, observed_at=observed_at)
+    context = run_corpus(model, load_filter_config(config_path, threshold=floor), decoded,
+                         observed_at=observed_at)
+    total = sum(r.windows for r in plain.recordings)
+
+    def own_windows(run, t):
+        return sum(len({e["observed_at"] for e in r.events if e["confidence"] >= t
+                        and e["species"]["scientific_name"] == r.recording.species}) for r in run.recordings)
+
+    def others(run, t):
+        return sum(1 for r in run.recordings for e in r.events if e["confidence"] >= t
+                   and e["species"]["scientific_name"] != r.recording.species)
+
+    lines = ["| Threshold | Windows with the recording's species | Other-species events, no context | "
+             "Other-species events, with the allowlist |", "|---|---|---|---|"]
+    for t in sorted(thresholds):
+        lines.append(f"| {t:.2f} | {own_windows(plain, t)} of {total} | {others(plain, t)} | {others(context, t)} |")
+    rejected = sorted({e["species"]["scientific_name"] for r in plain.recordings for e in r.events}
+                      - {e["species"]["scientific_name"] for r in context.recordings for e in r.events})
+    lines += ["", "Removed by the allowlist at any threshold: "
+              + (", ".join(f"*{n}*" for n in rejected) or "nothing") + "."]
+    return "\n".join(lines)
 
 
 def main(argv: Sequence[str] | None = None, *,
@@ -244,6 +286,9 @@ def main(argv: Sequence[str] | None = None, *,
     runs = [run_corpus(model, make_filter(args), decoded, observed_at=args.observed_at)
             for _ in range(args.runs)]
     body, ok = report(runs, model, make_filter(args), observed_at=args.observed_at)
+    if args.sweep is not None and not args.threshold_only:
+        body += "\n\n## Threshold sweep\n\n" + sweep(model, decoded, args.filter, args.sweep or SWEEP,
+                                                        observed_at=args.observed_at)
     if args.events:
         Path(args.events).write_bytes(canonical(runs[0].events) + b"\n")
     print("\n".join([

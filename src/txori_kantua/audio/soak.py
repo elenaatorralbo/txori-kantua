@@ -40,6 +40,7 @@ import numpy as np
 
 from .birdnet import PRECISIONS
 from .capture import ArecordStream, CaptureConfig
+from .filtering import add_filter_arguments, filter_from_args
 from .listener import CaptureWorker, auto_device
 from .mic_check import MTIME_MARGIN_S, header, privacy_section
 from .pipeline import MAX_WINDOW_AGE_S, Window, WindowPool, WindowQueue
@@ -298,17 +299,16 @@ def build_parser() -> argparse.ArgumentParser:
     model.add_argument("--model-dir", help="fetch_birdnet.sh directory; enables the real model")
     model.add_argument("--precision", choices=PRECISIONS, default="fp32")
     model.add_argument("--threads", type=int, default=1)
-    model.add_argument("--threshold", type=float, default=0.5)
+    add_filter_arguments(p)
     return p
 
 
 def inference_consumer(args: argparse.Namespace) -> InferenceConsumer:
     from .birdnet import BirdNet
-    from .filtering import ConfidenceFilter
     from .pipeline import Inference
 
     model = BirdNet.from_dir(args.model_dir, args.precision, num_threads=args.threads)
-    return InferenceConsumer(Inference(model, ConfidenceFilter(args.threshold), "soak-run"))
+    return InferenceConsumer(Inference(model, filter_from_args(args), "soak-run"))
 
 
 def main(argv: Sequence[str] | None = None, *, stream_factory: StreamFactory = ArecordStream,

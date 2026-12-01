@@ -21,6 +21,10 @@
 ``service``
     The inference service: capture → BirdNET → filter → MQTT
     (``txori-inference``, issues #15–#17).
+``filtering``, ``species_list``
+    Seasonal/regional allowlist and thresholds from a reviewed configuration,
+    and the generator of that configuration from BirdNET's location model
+    (issue #17).
 ``corpus``, ``benchmark``
     Authorised evaluation corpus and the feasibility benchmark:
     ``python -m txori_kantua.audio.benchmark --help``.

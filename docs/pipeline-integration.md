@@ -23,7 +23,8 @@ release or physical acceptance is implied by a passing software test.
   cap, query-bound cursors, 92-day aggregate cap; unavailable storage returns 503.
 - `audio.pipeline`: bounded queue of two 3-second mono 48 kHz S16_LE windows,
   oldest-drop policy and wiping, stable detection IDs, model-error counters
-  separate from empty windows. This is a library, not a deployed capture daemon.
+  separate from empty windows. `audio.service` (`txori-inference`) runs it with
+  continuous capture; see [audio-pipeline.md](audio-pipeline.md).
 - `audio.filtering`: explicit reviewed region/month allowlists and inclusive
   score threshold. Missing context fails closed. No real regional catalogue or
   quality calibration is asserted; confidence remains a model score.
@@ -148,7 +149,7 @@ as one unit without a documented migration.
 | #13, #18 | Inference events now feed MQTT without rebuilding identity; local real-broker harness covers SQLite/API and LCD logic. Raspberry installation and real-model/hardware validation remain pending |
 | #19, #20 | Storage/API implemented and contract, restart, backup and error tests pass; review/integration pending |
 | #14 | Four-channel publisher implemented; real 30-minute publication run pending |
-| #15–17 | Queue, inference normalization and deterministic context filters implemented; real corpus, budgets and 30-minute privacy run pending |
+| #15–17 | Pooled capture windows with reconnection, the `txori-inference` service and the reviewed seasonal filter configuration implemented ([audio-pipeline.md](audio-pipeline.md)); corpus and 30-minute runs done on a laptop; the same runs on the Pi pending |
 | #22 | State machine tested; backlight adapter, touch hardware and reviewed names pending |
 | #24, #28 | Existing PR implementations included and review corrections applied (installed venv path, unknown analyzed-audio coverage); deployed health panel/trend dashboard pending |
 | #26, #27 | Retry, queue limits, real broker tests and CI definition added; full fault matrix/hosted CI pending |
