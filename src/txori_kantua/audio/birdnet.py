@@ -96,6 +96,34 @@ def model_precision(path: Path | str) -> str:
     return "fp32"
 
 
+PRECISIONS = ("fp32", "fp16", "int8")
+#: Where ``deploy/provision/fetch_birdnet.sh`` installs the models on the Pi.
+DEFAULT_MODEL_DIR = Path("/opt/txori-kantua/models/birdnet-v2.4")
+
+
+def find_model(model_dir: Path | str, precision: str = "fp32") -> tuple[Path, Path]:
+    """``(audio model, English labels)`` of one precision.
+
+    Accepts the directory created by ``fetch_birdnet.sh`` (``…/birdnet-v2.4``
+    or its parent ``…/models``) or the directory of a single precision.
+
+    :raises FileNotFoundError: with the paths that were tried.
+    """
+    if precision not in PRECISIONS:
+        raise ValueError(f"precision must be one of {', '.join(PRECISIONS)}")
+    base = Path(model_dir)
+    tried = []
+    for directory in (base / precision, base / "birdnet-v2.4" / precision, base):
+        models = [m for m in sorted(directory.glob("audio-model*.tflite")) if model_precision(m) == precision]
+        tried.append(str(directory))
+        if models:
+            labels = directory / "labels" / "en_us.txt"
+            if not labels.is_file():
+                raise FileNotFoundError(f"labels not found: {labels}")
+            return models[0], labels
+    raise FileNotFoundError(f"no {precision} audio-model*.tflite in: {', '.join(tried)}")
+
+
 def load_interpreter(model_path: Path | str, num_threads: int | None = None) -> tuple[Any, str, str]:
     """Return ``(interpreter, runtime name, runtime version)`` for the first runtime found."""
     errors = []
@@ -202,6 +230,12 @@ class BirdNet:
                 continue
             found.append(Candidate(int(index), label.scientific_name, label.common_name, score))
         return found
+
+    @classmethod
+    def from_dir(cls, model_dir: Path | str, precision: str = "fp32", **kwargs: Any) -> "BirdNet":
+        """Load one precision from a ``fetch_birdnet.sh`` directory. Done once per process."""
+        model_path, labels_path = find_model(model_dir, precision)
+        return cls(model_path, load_labels(labels_path), **kwargs)
 
     def score_of(self, scores: np.ndarray, names: frozenset[str]) -> float:
         """Highest score among classes whose scientific name is in ``names``."""
