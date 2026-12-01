@@ -10,9 +10,12 @@ so ingest stores it in SQLite and the health panel of
 [#21](https://github.com/elenaatorralbo/txori-kantua/issues/21) can read it.
 
 > **Status.** MQTT publication is tested against the simulated broker
-> (`pytest tests/health`), including storage through the ingest path. It has
-> **not** been run on the Raspberry Pi with the installed unit: that run and
-> the stop/start check with the monitor as a service are still pending.
+> (`pytest tests/health`), including storage through the ingest path. On
+> 1 December 2026 the installed unit ran on the Raspberry Pi 5 with
+> Mosquitto 2.0.21 and ingest: events reached `health_events` in SQLite, and
+> stopping `txori-kantua.service` turned `station` into `failed` in the next
+> event and back to `healthy` after starting it. No dated report yet; the
+> Grafana panel is part of #21.
 
 ## MQTT publication
 
@@ -98,15 +101,21 @@ sqlite3 'file:/var/lib/txori-kantua/events.sqlite?mode=ro' \
   "SELECT count(*), max(observed_at_ms) FROM health_events"
 ```
 
-The unit runs as a dynamic user without capabilities, 64 MiB memory and 5 %
-CPU, and can only open sockets to loopback. `systemctl show` needs no
-privileges. systemd reads the credential file as root; the dynamic user never
+The unit runs as the system user `txori-monitor` (created by
+`provision.sh`; no shell, home or groups) without capabilities, 64 MiB memory
+and 5 % CPU, and can only open sockets to loopback. `systemctl show` needs no
+privileges. systemd reads the credential file as root; the monitor user never
 needs access to `/etc/txori-kantua`.
+
+It is not a `DynamicUser`: on the Pi (1 December 2026) the system bus closed
+the connection of the dynamic UID at `Hello`, even with `libnss-systemd`
+resolving it, so every service was reported as `failed`. With a fixed user
+the same unit reports the real state.
 
 ## Acceptance criteria mapping
 
 | Criterion | Status |
 |---|---|
-| Panel shows resources and the last update of each service | Events reach SQLite over MQTT (simulated broker); the panel is part of #21. Pending on the Pi |
-| Controlled stop of a service produces a non-healthy status | Implemented and tested; checked on the Pi with the station stopped (PR #53). To repeat with the unit installed |
+| Panel shows resources and the last update of each service | Events reach SQLite over MQTT, on the Pi with the installed unit (1/12); the panel is part of #21 |
+| Controlled stop of a service produces a non-healthy status | Implemented and tested; repeated on the Pi with the unit installed (1/12): `station` `failed` while stopped, `healthy` after start |
 | Logs rotate with a documented limit, no credentials or audio | journald drop-in above; JSON logs reviewed |
