@@ -55,6 +55,9 @@ class Ingestor:
                 if time.monotonic()>=maintenance_at:
                     try: store.maintain()
                     except Exception: LOG.warning("retention maintenance deferred")
+                    # Keep the daily projection the dashboards read up to date.
+                    try: self.stats['projected_days']+=len(store.refresh_projections())
+                    except Exception: LOG.warning("daily projection refresh deferred")
                     maintenance_at=time.monotonic()+60
                 try: item=self.pending.get(timeout=.2)
                 except queue.Empty: continue
