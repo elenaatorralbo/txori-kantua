@@ -165,9 +165,9 @@ No issue is closed merely because a branch contains partial implementation.
 
 ## Grafana provisioning (#21)
 
-`dashboards/txori.json` and `deploy/grafana/provisioning/` provision the SQLite
-data source read-only and one dashboard with environment, birds, station health
-and daily trends. Panels, rules, local preview, installation steps and
+`dashboards/txori*.json` and `deploy/grafana/provisioning/` provision the SQLite
+data source read-only and five linked dashboards (overview, environment, birds,
+station health and daily trends). Panels, rules, local preview, installation steps and
 verification results are in [dashboard.md](dashboard.md). Ingest refreshes the
 projection of the current day every minute (see [daily aggregates](daily-aggregates.md)),
 so the daily panels also cover today.

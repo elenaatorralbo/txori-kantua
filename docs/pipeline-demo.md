@@ -16,7 +16,7 @@ every stage linked by `event_id` and UTC time.
 | Broker | Mosquitto with the repository ACL ([broker.md](broker.md)) | `sudo deploy/mosquitto/check_broker.sh` exits 0 |
 | Storage | `python -m txori_kantua.ingest` ([pipeline-integration.md](pipeline-integration.md)) | the database file exists and grows |
 | Sensors | `python -m txori_kantua.environment.publisher`, stderr kept in a file | one `environment event_id=… confirmed=True` line every 30 s |
-| Dashboard | Grafana with the provisioned dashboard (`dashboards/txori.json`, issue #21) | the environmental panels show the last minutes |
+| Dashboard | Grafana with the provisioned dashboard (`dashboards/txori*.json`, issue #21; the *2 · Environment* tab) | the environmental panels show the last minutes |
 
 The sensor/LCD station service uses the same I2C bus: stop it first, as in
 [environment-sensors.md](environment-sensors.md), and start it again at the end.
