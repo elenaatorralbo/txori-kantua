@@ -5,9 +5,12 @@ import json
 import logging
 
 from txori_kantua.health import jsonlog
-from txori_kantua.health.monitor import Monitor, Thresholds, breaches, main, parse_services
+from txori_kantua.health.monitor import PENDING_EVENTS, Monitor, Thresholds, breaches, main, parse_services
 from txori_kantua.health.services import ServiceWatcher
-from txori_kantua.messaging import validate
+from txori_kantua.messaging import MqttConnection, validate
+from txori_kantua.storage import Store
+
+from support.fake_broker import FakeBroker, FakeClient
 
 
 def watcher(*outputs):
@@ -79,3 +82,79 @@ def test_main_once_writes_one_valid_json_line(monkeypatch):
     lines = out.getvalue().splitlines()
     assert len(lines) == 1
     validate("health", json.loads(lines[0]))
+
+
+HEALTH_TOPIC = "txori/v1/station-01/health"
+
+
+def fake_connection(broker):
+    return lambda settings: MqttConnection(settings, client_factory=lambda s: FakeClient(broker, s.service))
+
+
+def test_mqtt_publishes_the_same_event_retained_and_ingest_stores_it(monkeypatch, tmp_path):
+    monkeypatch.setattr("txori_kantua.health.monitor.time.sleep", lambda _s: None)
+    broker = FakeBroker()
+    ingest = broker.connection("ingest")
+    store = Store(tmp_path / "events.sqlite")
+    ingest.subscribe("health", lambda kind, event, topic: store.insert(kind, event))
+    out = io.StringIO()
+    try:
+        assert main(["--once", "--mqtt"], watcher_factory=lambda units: watcher(STOPPED), out=out,
+                    connection_factory=fake_connection(broker)) == 0
+        printed = json.loads(out.getvalue())
+        assert [json.loads(p) for p in broker.published(HEALTH_TOPIC)] == [printed]
+        assert json.loads(broker.retained[HEALTH_TOPIC]) == printed
+        row = store.db.execute("SELECT event_id, payload FROM health_events").fetchone()
+        assert row["event_id"] == printed["event_id"]
+        assert json.loads(row["payload"])["services"] == {"station": "failed"}
+        # The monitor announces itself and leaves as offline, like any service.
+        assert len(broker.published("txori/v1/station-01/availability/monitor")) == 2
+    finally:
+        ingest.close()
+        store.close()
+
+
+def test_once_fails_when_the_broker_does_not_confirm(monkeypatch):
+    monkeypatch.setattr("txori_kantua.health.monitor.time.sleep", lambda _s: None)
+    broker = FakeBroker()
+    broker.go_down()
+
+    def offline(settings):
+        connection = fake_connection(broker)(settings)
+        connection.wait_connected = lambda timeout=None: False
+        return connection
+
+    out = io.StringIO()
+    assert main(["--once", "--mqtt"], watcher_factory=lambda units: watcher(RUNNING), out=out,
+                connection_factory=offline) == 1
+    validate("health", json.loads(out.getvalue()))  # stdout still gets the event
+    assert broker.published(HEALTH_TOPIC) == []
+
+
+def test_broker_outage_keeps_a_bounded_queue_and_the_monitor_running(monkeypatch):
+    broker = FakeBroker()
+    broker.go_down()
+    samples = iter(range(100))
+
+    class Stop:
+        def wait(self, seconds):
+            return next(samples) >= PENDING_EVENTS + 5
+
+    out = io.StringIO()
+    connections = []
+
+    def remember(settings):
+        connections.append(fake_connection(broker)(settings))
+        return connections[0]
+
+    assert main(["--mqtt", "--interval", "30"], out=out, stop=Stop(),
+                watcher_factory=lambda units: ServiceWatcher(units, run=lambda cmd: RUNNING),
+                connection_factory=remember) == 0
+    assert len(out.getvalue().splitlines()) == PENDING_EVENTS + 6
+    assert connections[0].stats["published"] == PENDING_EVENTS
+    assert connections[0].stats["rejected"] == 6
+
+
+def test_mqtt_with_an_invalid_station_is_a_usage_error(capsys):
+    assert main(["--mqtt", "--station-id", "Not Valid"], watcher_factory=lambda units: watcher(RUNNING)) == 2
+    assert "invalid MQTT settings" in capsys.readouterr().err

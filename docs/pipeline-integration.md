@@ -168,7 +168,9 @@ No issue is closed merely because a branch contains partial implementation.
 `dashboards/txori.json` and `deploy/grafana/provisioning/` provision the SQLite
 data source read-only and one dashboard with environment, birds, station health
 and daily trends. Panels, rules, local preview, installation steps and
-verification results are in [dashboard.md](dashboard.md).
+verification results are in [dashboard.md](dashboard.md). Ingest refreshes the
+projection of the current day every minute (see [daily aggregates](daily-aggregates.md)),
+so the daily panels also cover today.
 
 Verified on a laptop with Grafana 13.0.2 and the SQLite data source 4.0.6 on
 Linux ARM64 and **synthetic** data: all panels run and the species counts equal

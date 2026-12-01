@@ -1,15 +1,15 @@
-# Initial REST API
+# REST API
 
-Read-only design, **not implemented**. Planned base `/api/v1`; Flask and the OpenAPI document will be implemented and verified during Sprint 2. The specification is in [`contracts/openapi.yaml`](../contracts/openapi.yaml) ([#10](https://github.com/elenaatorralbo/txori-kantua/issues/10)), with consistency tests in `tests/contracts`; if this document and the OpenAPI disagree, the OpenAPI wins. The endpoints remain **unimplemented** until [#20](https://github.com/elenaatorralbo/txori-kantua/issues/20). Clarifications in the OpenAPI: an out-of-range `limit` is a 400 and is not silently clamped; detections also accept `min_confidence`; and daily aggregates are requested with `from_date`/`to_date` (local days, maximum 92).
+Read-only API under `/api/v1`, implemented in `txori_kantua.api` (Flask, served by waitress through `txori-api`; [#20](https://github.com/elenaatorralbo/txori-kantua/issues/20)). It is tested against the OpenAPI document (`pytest tests/api tests/contracts`) and was exercised on the Raspberry Pi only inside the isolated pipeline verification of 17/11; it is not deployed as a service. The specification is in [`contracts/openapi.yaml`](../contracts/openapi.yaml) ([#10](https://github.com/elenaatorralbo/txori-kantua/issues/10)), with consistency tests in `tests/contracts`; if this document and the OpenAPI disagree, the OpenAPI wins. Clarifications in the OpenAPI: an out-of-range `limit` is a 400 and is not silently clamped; detections also accept `min_confidence`; and daily aggregates are requested with `from_date`/`to_date` (local days, maximum 92).
 
-| Method and route | Use | Proposed response |
+| Method and route | Use | Response |
 |---|---|---|
 | `GET /api/v1/health` | Liveness/readiness without secrets | 200 healthy; 503 required dependency unavailable |
 | `GET /api/v1/detections` | Detections by interval, station and species | 200, paginated list |
 | `GET /api/v1/environment` | Readings by interval and station | 200, paginated list with units/quality |
-| `GET /api/v1/summaries/daily` | Daily aggregates | 200, counts and coverage; final implementation in Sprint 3 |
+| `GET /api/v1/summaries/daily` | Daily aggregates | 200, counts and coverage per Europe/Madrid local day ([daily aggregates](daily-aggregates.md)) |
 
-List parameters: `from`, `to` (UTC RFC 3339, interval `[from,to)`), `station_id`, `limit` (default 100, maximum 500), opaque `cursor`; detections also accept a scientific `species`. Proposal: maximum 31 days per raw-data query, adjustable after measuring. Stable ordering by `(observed_at,event_id)`; a cursor does not change filters. For aggregates, Europe/Madrid local day with explicit UTC start/end, including clock changes.
+List parameters: `from`, `to` (UTC RFC 3339, interval `[from,to)`), `station_id`, `limit` (default 100, maximum 500), opaque `cursor`; detections also accept a scientific `species`. Maximum 31 days per raw-data query. Stable ordering by `(observed_at,event_id)`; a cursor does not change filters. For aggregates, Europe/Madrid local day with explicit UTC start/end, including clock changes.
 
 Synthetic response example:
 
@@ -33,6 +33,6 @@ Empty query: 200 with `items: []`. Invalid parameters: 400, without silently con
 {"error":{"code":"INVALID_RANGE","message":"from must precede to","request_id":"example-request-01"}}
 ```
 
-There is no audio endpoint, sensor write or remote execution. Initial deployment on the local network with restricted access; authentication/TLS and limits will be decided before any external exposure. Do not include secrets in OpenAPI, logs or examples. A public health endpoint, if enabled, only exposes minimal status.
+There is no audio endpoint, sensor write or remote execution. The server listens on `127.0.0.1:8080` unless `TXORI_API_HOST`/`TXORI_API_PORT` say otherwise and has no authentication or TLS: both must be decided before any exposure outside the Pi. Unknown query parameters are a 400. Do not include secrets in OpenAPI, logs or examples. A public health endpoint, if enabled, only exposes minimal status.
 
-OpenAPI must document all parameters, schemas, errors, pagination, units and security requirements. Contract tests will cover empty data, limits, invalid intervals, visible deduplication, unavailability and equivalence with the dashboard queries. It is not assumed that Grafana uses this API as a direct source.
+OpenAPI must document all parameters, schemas, errors, pagination, units and security requirements. Contract tests cover empty data, limits, invalid intervals, visible deduplication, unavailability and equivalence with the dashboard queries. It is not assumed that Grafana uses this API as a direct source.
