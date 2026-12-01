@@ -87,9 +87,13 @@ class Store:
                 cur = self.db.execute('INSERT INTO events VALUES (?,?,?,?,?,?,?,?)',
                     (event['event_id'],kind,event['station_id'],observed,received,payload,
                      event.get('species',{}).get('scientific_name'),event.get('confidence')))
-                # Invalidate projection when a late observation arrives before purge.
-                self.db.execute('DELETE FROM daily_summaries WHERE station_id=? AND day=?',
-                                (event['station_id'],local_date(event['observed_at']).isoformat()))
+                # A late observation of a past day drops that day's projection so it
+                # is rebuilt. The current day is not dropped: refresh_projections
+                # rewrites it on every call. Dropping it here made the row vanish
+                # with each 30 s event, so dashboards almost never saw today.
+                if day < local_date(from_epoch_ms(received)).isoformat():
+                    self.db.execute('DELETE FROM daily_summaries WHERE station_id=? AND day=?',
+                                    (event['station_id'],day))
             return cur.rowcount == 1
 
     def backup(self, destination):
@@ -117,13 +121,15 @@ class Store:
         return summaries
 
     def refresh_projections(self, *, now=None, limit=2):
-        """Materialize local days that have events but no saved projection.
+        """Rewrite today's projection and materialize past days missing one.
 
         Newest first, at most ``limit`` days per call so the work stays bounded.
-        ``insert`` drops the projection of a day when a new event arrives, so
-        the current day is rebuilt on the next call and older days missing a
-        row are caught up one call at a time. Dashboards read these rows; the
-        rules stay in ``aggregates.daily_summaries`` instead of a SQL copy.
+        The current local day is rewritten on every call, so its saved row is
+        never older than one call and is never absent while it has events.
+        ``insert`` drops the projection of a past day when a late event
+        arrives; such days, and older days without a row, are caught up one
+        call at a time. Dashboards read these rows; the rules stay in
+        ``aggregates.daily_summaries`` instead of a SQL copy.
         """
         if not 1 <= limit <= 31:
             raise ValueError('limit must be between 1 and 31')
@@ -137,7 +143,7 @@ class Store:
             while day >= oldest and len(done) < limit:
                 saved = self.db.execute('SELECT 1 FROM daily_summaries WHERE station_id=? AND day=?',
                                         (row['station_id'],day.isoformat())).fetchone()
-                if not saved and self.project_day(row['station_id'],day):
+                if (day == today or not saved) and self.project_day(row['station_id'],day):
                     done.append((row['station_id'],day.isoformat()))
                 day -= timedelta(days=1)
         return done

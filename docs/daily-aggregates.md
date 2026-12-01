@@ -16,12 +16,18 @@ the clock-change days. Instead ingest keeps the `daily_summaries` table up to
 date with the output of this function, and Grafana reads that table:
 
 - Every minute, after retention maintenance, ingest calls
-  `Store.refresh_projections()`: it saves the summary of the local days that
-  have events but no saved row, newest first, **at most two days per minute**.
-- Storing an event drops the saved row of its day, so the current day is
-  rebuilt within the next minute and the dashboard count equals the stored
-  count with at most that delay. Older days without a row (data from before
-  this change, or a late event) are caught up one per minute.
+  `Store.refresh_projections()`: it rewrites the summary of the current local
+  day and saves the past days that have events but no saved row, newest
+  first, **at most two days per minute**.
+- The current local day is **rewritten every minute**, so its row always
+  exists while it has events and the dashboard count equals the stored count
+  with at most one minute of delay. Storing an event of the current day does
+  not drop the row: on the Pi (1/12/2026) dropping it with each 30-second
+  health event left the dashboards without a row for today almost all the
+  time.
+- A late event of a **past** day drops that day's row, so it is never shown
+  with old counts, and it is rebuilt. Older days without a row (data from
+  before this change, or a late event) are caught up one per minute.
 - A day without events gets **no row**. A sealed day (already purged by
   retention) is never rebuilt.
 - Cost: rebuilding a full day of 30-second telemetry (2,880 environment and
