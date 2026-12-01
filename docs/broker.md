@@ -135,5 +135,10 @@ not stop the consumer and permissions of the ACL file.
   uses their own reception time.
 - `mosquitto_passwd -b` receives the password as an argument, visible for an
   instant in root's process list.
-- The Mosquitto and `paho-mqtt` versions validated on the Pi are **not
-  recorded**; write them here when running the verification.
+- Installed on the Raspberry Pi 5 (Debian 13, aarch64) on 1 December 2026
+  with `setup_broker.sh`: Mosquitto **2.0.21** from the Debian package,
+  `paho-mqtt` 2.2.0 in the venv. `check_broker.sh` exited 0 (anonymous client
+  rejected, QoS 1 delivery with credential) and the broker listens only on
+  `127.0.0.1:1883`. The first start failed because the drop-in repeated
+  `persistence_location`, which Debian's `mosquitto.conf` already sets; the
+  drop-in no longer sets it.
