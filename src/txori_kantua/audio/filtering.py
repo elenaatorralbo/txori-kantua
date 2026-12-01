@@ -34,3 +34,33 @@ class DetectionFilter:
             return False
         self.stats['accepted']+=1
         return True
+
+
+class ConfidenceFilter:
+    """Threshold only, without location or season context.
+
+    This is the cut-down option of ``mvp-scope.md`` ("a fixed confidence
+    threshold instead of a seasonal and geographic filter"). It is explicit
+    about having no context: ``revision`` says so, and it accepts species
+    BirdNET knows from anywhere in the world (the desktop run of #8 reported
+    an Australian lorikeet for a blackbird). Use :class:`DetectionFilter`
+    on the station.
+    """
+
+    revision = 'threshold-only'
+
+    def __init__(self, threshold=.5):
+        if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+            raise ValueError('threshold must be in [0,1]')
+        self.threshold = threshold
+        self.stats = Counter()
+
+    def accepts(self, candidate, day: date):
+        if not math.isfinite(candidate.confidence) or not 0 <= candidate.confidence <= 1:
+            self.stats['invalid_score'] += 1
+            return False
+        if candidate.confidence < self.threshold:
+            self.stats['below_threshold'] += 1
+            return False
+        self.stats['accepted'] += 1
+        return True
