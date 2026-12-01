@@ -83,10 +83,11 @@ def test_refresh_keeps_current_day_projection_equal_to_storage(tmp_path):
     store.insert('detection',detection())
     assert store.refresh_projections(now=now) == [('station-01','2026-11-17')]
     assert saved_days(store)['2026-11-17']['detections_total'] == 1
-    assert store.refresh_projections(now=now) == []  # nothing new: no rewrite
-    # A new event of the same day invalidates the row; the next refresh rebuilds it.
+    # A new event of the current day keeps the saved row (dashboards keep seeing
+    # today); the next refresh rewrites it with the new event.
     store.insert('detection',detection(observed_at='2026-11-17T10:00:03Z',window_end='2026-11-17T10:00:06Z',
-                                       scientific_name='Parus major'))
+                                       scientific_name='Parus major'), received_at='2026-11-17T10:00:04Z')
+    assert saved_days(store)['2026-11-17']['detections_total'] == 1
     assert store.refresh_projections(now=now) == [('station-01','2026-11-17')]
     day=saved_days(store)['2026-11-17']
     stored=store.db.execute('SELECT count(*) FROM detections').fetchone()[0]
@@ -101,7 +102,8 @@ def test_refresh_catches_up_old_days_bounded_and_leaves_empty_days_absent(tmp_pa
         store.insert('health',new_health(station_id='station-01',observed_at=day+'T10:00:00Z',
                                          services={'station':'healthy'}))
     assert store.refresh_projections(now=now,limit=2) == [('station-01','2026-11-17'),('station-01','2026-11-15')]
-    assert store.refresh_projections(now=now,limit=2) == [('station-01','2026-11-13')]
+    # Today is rewritten on every call and uses one of the two slots.
+    assert store.refresh_projections(now=now,limit=2) == [('station-01','2026-11-17'),('station-01','2026-11-13')]
     days=saved_days(store)
     # 14 and 16 November had no event: no row at all, not a row with zeros.
     assert list(days) == ['2026-11-13','2026-11-15','2026-11-17']
@@ -123,4 +125,18 @@ def test_refresh_does_not_touch_a_sealed_day(tmp_path):
     store.insert('detection',detection())
     store.refresh_projections(now=now,limit=31)
     assert store.db.execute("SELECT payload FROM daily_summaries WHERE day='2026-01-10'").fetchone()[0] == original['payload']
+    store.close()
+
+
+def test_late_event_of_a_past_day_drops_its_row_and_refresh_rebuilds_it(tmp_path):
+    store=Store(tmp_path/'db'); now=datetime(2026,11,17,12,tzinfo=timezone.utc)
+    store.insert('detection',detection(observed_at='2026-11-16T10:00:00Z',window_end='2026-11-16T10:00:03Z'),
+                 received_at='2026-11-16T10:00:01Z')
+    store.refresh_projections(now=now)
+    assert saved_days(store)['2026-11-16']['detections_total'] == 1
+    store.insert('detection',detection(observed_at='2026-11-16T11:00:00Z',window_end='2026-11-16T11:00:03Z',
+                                       scientific_name='Parus major'), received_at='2026-11-17T09:00:00Z')
+    assert '2026-11-16' not in saved_days(store)  # stale row dropped, never shown with old counts
+    store.refresh_projections(now=now)
+    assert saved_days(store)['2026-11-16']['detections_total'] == 2
     store.close()
