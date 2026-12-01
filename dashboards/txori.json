@@ -591,7 +591,7 @@
             "type": "frser-sqlite-datasource",
             "uid": "txori-sqlite"
           },
-          "queryType": "time series",
+          "queryType": "table",
           "rawQueryText": "SELECT (observed_at_ms / 3600000) * 3600 AS time, scientific_name AS species, count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY 1, 2 ORDER BY 1, 2",
           "queryText": "SELECT (observed_at_ms / 3600000) * 3600 AS time, scientific_name AS species, count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY 1, 2 ORDER BY 1, 2",
           "timeColumns": [
@@ -635,6 +635,14 @@
           "sort": "desc"
         }
       },
+      "transformations": [
+        {
+          "id": "prepareTimeSeries",
+          "options": {
+            "format": "multi"
+          }
+        }
+      ],
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "txori-sqlite"

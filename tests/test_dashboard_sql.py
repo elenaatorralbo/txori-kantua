@@ -179,3 +179,11 @@ def test_preview_data_is_labelled_synthetic_and_readable_from_a_read_only_copy(t
         assert any(row['value'] is None for row in run(db, 'light_raw'))  # the seeded sensor failure is a gap
     finally:
         db.close()
+
+
+def test_per_species_series_is_fetched_as_a_table_and_split_in_grafana():
+    # As a time series query the data source fails on an empty range
+    # ("can not convert to wide series") instead of showing "No data".
+    panel = next(p for p in PANELS if p['title'] == 'Detections per hour by species')
+    assert panel['targets'][0]['queryType'] == 'table'
+    assert panel['transformations'] == [{'id': 'prepareTimeSeries', 'options': {'format': 'multi'}}]

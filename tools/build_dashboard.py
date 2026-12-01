@@ -159,7 +159,7 @@ class Layout:
 def series(title: str, query: str, *, unit: str, name: str, description: str, thresholds: dict | None = None,
            bars: bool = False, decimals: int | None = None, time_from: str | None = None,
            minimum: float | None = None, maximum: float | None = None, overrides: list | None = None,
-           daily: bool = False) -> dict:
+           daily: bool = False, long_by: str | None = None) -> dict:
     custom = {'drawStyle': 'bars' if bars else 'line', 'lineWidth': 1, 'fillOpacity': 60 if bars else 8,
               'showPoints': 'always' if daily else 'auto', 'spanNulls': False,
               'thresholdsStyle': {'mode': 'line' if thresholds else 'off'}}
@@ -175,12 +175,19 @@ def series(title: str, query: str, *, unit: str, name: str, description: str, th
     for key, value in (('decimals', decimals), ('min', minimum), ('max', maximum)):
         if value is not None:
             defaults[key] = value
-    panel = {'type': 'timeseries', 'title': title, 'description': description, 'targets': [target(query)],
+    # A long result (one row per time and label) is fetched as a table and split
+    # into one series per label in Grafana. Asking the data source for a time
+    # series instead fails with "can not convert to wide series" when the range
+    # has no rows (Grafana 13.3.2 on the Pi), instead of showing "No data".
+    panel = {'type': 'timeseries', 'title': title, 'description': description,
+             'targets': [target(query, table=bool(long_by))],
              'fieldConfig': {'defaults': defaults, 'overrides': overrides or []},
              'options': {'legend': {'displayMode': 'list', 'placement': 'bottom', 'showLegend': True},
                          'tooltip': {'mode': 'multi', 'sort': 'desc'}}}
     if time_from:
         panel['timeFrom'] = time_from
+    if long_by:
+        panel['transformations'] = [{'id': 'prepareTimeSeries', 'options': {'format': 'multi'}}]
     return panel
 
 
@@ -235,7 +242,7 @@ def build() -> dict:
     grid.add(stat('Species in range', 'species_total',
                   description='Different scientific names among those detections.'), 4, 4)
     grid.add(series('Detections per hour by species', 'detections_per_hour', unit='none',
-                    name='${__field.labels.species}', bars=True, decimals=0,
+                    name='${__field.labels.species}', bars=True, decimals=0, long_by='species',
                     minimum=0, description=('Detection events per UTC hour, one series per species. An hour without a '
                                             'bar had no detection stored; that alone does not mean no birds, the '
                                             'station may not have been listening.')), 16, 8)
