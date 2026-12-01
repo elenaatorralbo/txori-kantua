@@ -163,19 +163,20 @@ as one unit without a documented migration.
 
 No issue is closed merely because a branch contains partial implementation.
 
-## Grafana draft provisioning (#21)
+## Grafana provisioning (#21)
 
-`dashboards/txori.json` and `deploy/grafana/provisioning/` provide a reproducible
-SQLite dashboard draft. Environmental gaps stay null, light is raw, bird rows
-are observations, and health includes age in seconds. The archive panel explicitly
-shows coverage. Ingest refreshes the projection of the current day every minute
-(see [daily aggregates](daily-aggregates.md)), so the archive also covers today.
+`dashboards/txori.json` and `deploy/grafana/provisioning/` provision the SQLite
+data source read-only and one dashboard with environment, birds, station health
+and daily trends. Panels, rules, local preview, installation steps and
+verification results are in [dashboard.md](dashboard.md). Ingest refreshes the
+projection of the current day every minute (see [daily aggregates](daily-aggregates.md)),
+so the daily panels also cover today.
 
-The SQLite plugin must be installed on ARM64 and Grafana's account given only
-read access to the database/WAL. Copy the dashboard into the provisioned path
-and the YAML into Grafana's provisioning directories. Import, SQL adapter syntax,
-permissions, visual inspection and resource consumption are **not yet verified**
-on Grafana. Do not treat the draft as completing #21 or the #23 demonstration.
+Verified on a laptop with Grafana 13.0.2 and the SQLite data source 4.0.6 on
+Linux ARM64 and **synthetic** data: all panels run and the species counts equal
+storage. Installation on the Raspberry Pi, resource consumption there and the
+timing of a real sensor event are **not yet verified**. Do not treat this as
+completing #21 or the #23 demonstration.
 
 ## Sprint 2 follow-up (25 November)
 

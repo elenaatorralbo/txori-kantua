@@ -8,3 +8,6 @@ datasources:
     editable: false
     jsonData:
       path: /var/lib/txori-kantua/events.sqlite
+      # Read-only at the SQLite level too, besides the file permissions.
+      pathPrefix: "file:"
+      pathOptions: mode=ro

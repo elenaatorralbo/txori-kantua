@@ -83,7 +83,14 @@ Grafana.
 
 ## Evidence
 
-Pending. Produced by:
+Partial, 30/11/2026 ([dashboard.md](../dashboard.md)): `frser-sqlite-datasource`
+4.0.6 installs and runs with a valid signature on Linux ARM64 under Grafana
+13.0.2 (container on a laptop, synthetic data); the dashboard is reproduced
+from `dashboards/` by provisioning. Finding: a reader without write access can
+only open the WAL database while a writer holds it open. Still pending on the
+Raspberry Pi: installation, resource consumption and the 2 s query criterion.
+
+Remaining evidence is produced by:
 
 - [#21](https://github.com/elenaatorralbo/txori-kantua/issues/21) (Erik):
   installation of the data source on ARM64 with the recorded version,
