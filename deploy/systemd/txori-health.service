@@ -5,7 +5,8 @@ ConditionPathExists=!/boot/firmware/TXORI_DISABLED
 StartLimitIntervalSec=300
 StartLimitBurst=3
 
-# Install (after deploy/provision/install_app.sh has put the code in /opt):
+# Install (after deploy/provision/install_app.sh has put the code in /opt and
+# provision.sh has created the user txori-monitor):
 #   sudo install -m 0644 deploy/systemd/txori-health.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now txori-health.service
 # Events: journalctl -u txori-health -o cat | grep '"schema_version"'
@@ -16,7 +17,12 @@ StartLimitBurst=3
 
 [Service]
 Type=simple
-DynamicUser=yes
+# A fixed system user, not DynamicUser: on the Pi (Debian 13, dbus-daemon) the
+# system bus closes the connection of a dynamic UID at Hello, so
+# `systemctl show` failed and every service was reported as failed. The user
+# has no shell, no home, no groups and no capabilities.
+User=txori-monitor
+Group=txori-monitor
 WorkingDirectory=/opt/txori-kantua/app
 Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
 Environment=PYTHONUNBUFFERED=1
