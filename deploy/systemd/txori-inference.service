@@ -1,0 +1,81 @@
+[Unit]
+Description=Txori Kantua inference: microphone -> BirdNET -> MQTT, audio only in RAM (#15-#17, ADR 0006)
+After=network-online.target mosquitto.service sound.target
+Wants=network-online.target
+ConditionPathExists=!/boot/firmware/TXORI_DISABLED
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+# Install (deployment of every unit belongs to #29; this file is ready for it).
+# Requires: the code and venv from deploy/provision/install_app.sh, the models
+# from deploy/provision/fetch_birdnet.sh, the MQTT credential of user
+# "inference" from deploy/mosquitto/setup_broker.sh, and the privacy drop-ins
+# of deploy/privacy/ (swap only in RAM, no core dumps) installed and rebooted.
+#   sudo usermod -aG audio txori
+#   sudo install -m 0644 deploy/systemd/txori-inference.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now txori-inference.service
+# Metrics: journalctl -u txori-inference -o cat | grep '"audio metrics"'
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=txori
+Group=txori
+SupplementaryGroups=audio
+WorkingDirectory=/opt/txori-kantua/app
+EnvironmentFile=/etc/txori-kantua/mqtt/inference.env
+# Must match the other services (docs/broker.md).
+Environment=TXORI_STATION_ID=station-01
+Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
+Environment=TXORI_BIRDNET_MODEL_DIR=/opt/txori-kantua/models/birdnet-v2.4
+# Precision and threads: set from the Pi benchmark of #8 (ADR 0001).
+Environment=TXORI_BIRDNET_PRECISION=fp32
+Environment=TXORI_BIRDNET_THREADS=1
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.audio.service
+Restart=on-failure
+RestartSec=30
+# Loading and hashing the model takes a few seconds on the Pi.
+TimeoutStartSec=120
+TimeoutStopSec=15
+WatchdogSec=60
+KillMode=control-group
+
+# Resources (ADR 0001: peak RSS <= 512 MB; one inference thread).
+MemoryHigh=576M
+MemoryMax=640M
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=32
+Nice=5
+OOMPolicy=stop
+
+# ADR 0006: no file may receive audio, no core dump, localhost network only.
+LimitCORE=0
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+DevicePolicy=closed
+DeviceAllow=char-alsa rw
+LogRateLimitIntervalSec=30
+LogRateLimitBurst=20
+
+[Install]
+WantedBy=multi-user.target
