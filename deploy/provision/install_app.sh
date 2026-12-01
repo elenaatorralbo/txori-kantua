@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the application into the virtual environment created by provision.sh (issue #2).
 #
-#   sudo ./install_app.sh              # installs; honours the pinned versions file if present
+#   sudo ./install_app.sh              # installs (with the I2C sensor driver); honours the pinned versions file
 #   sudo ./install_app.sh --freeze     # also writes the installed versions
 #   sudo ./install_app.sh --with-dev   # includes pytest to run the tests on the Pi
 #
@@ -22,11 +22,13 @@ VENV="$APP_HOME/venv"
 SRC="$APP_HOME/app"
 
 FREEZE=0
-EXTRAS=""
+# The sensors publisher needs smbus2 inside the venv: the apt python3-smbus2
+# of the system Python is not visible from it (seen on the Pi, 1/12/2026).
+EXTRAS="[sensors]"
 for arg in "$@"; do
   case "$arg" in
     --freeze) FREEZE=1 ;;
-    --with-dev) EXTRAS="[dev]" ;;
+    --with-dev) EXTRAS="[sensors,dev]" ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
