@@ -1,0 +1,288 @@
+{
+  "uid": "txori-trends",
+  "title": "5 · Daily trends",
+  "tags": [
+    "txori-kantua"
+  ],
+  "description": "One value per local day over the last 30 days, with coverage. Read from SQLite (ADR 0004).",
+  "schemaVersion": 39,
+  "version": 3,
+  "editable": false,
+  "graphTooltip": 1,
+  "timezone": "Europe/Madrid",
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Sections",
+      "type": "dashboards",
+      "tags": [
+        "txori-kantua"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "**Daily trends.** One value per local day (Europe/Madrid), always the **last 30 days** whatever range is selected;\ntoday is updated every minute. **A missing day had no data at all.** A day with data but no detections shows 0 in the\ncoverage table. Coverage says the station was running, not that it was listening: do not use it to compute bird rates."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Detections per day",
+      "description": "Last 30 days regardless of the selected range. A day without a bar has NO DATA (the station stored nothing). A day with data and zero detections is in the coverage table with 0.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "time series",
+          "rawQueryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.detections_total') AS detections FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
+          "queryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.detections_total') AS detections FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "Detections",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "30d",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Daily temperature",
+      "description": "Minimum, mean and maximum of the valid readings of each local day. Last 30 days.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "time series",
+          "rawQueryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.environment.temperature.min') AS min, json_extract(payload, '$.environment.temperature.mean') AS mean, json_extract(payload, '$.environment.temperature.max') AS max FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
+          "queryText": "SELECT CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER) AS time, json_extract(payload, '$.environment.temperature.min') AS min, json_extract(payload, '$.environment.temperature.mean') AS mean, json_extract(payload, '$.environment.temperature.max') AS max FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "No data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "always",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "insertNulls": 129600000
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "30d",
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Daily coverage",
+      "description": "One row per local day WITH data; absent days had no event at all. Telemetry coverage is the share of minutes with any station event: it shows the station was alive, not that it was listening. Do not use it to compute bird rates.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT day, json_extract(payload, '$.detections_total') AS detections, json_array_length(payload, '$.species') AS species, json_extract(payload, '$.coverage.minutes_with_data') AS minutes_with_data, json_extract(payload, '$.coverage.minutes_in_day') AS minutes_in_day, round(100.0 * json_extract(payload, '$.coverage.minutes_with_data') / json_extract(payload, '$.coverage.minutes_in_day'), 1) AS telemetry_coverage FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day DESC",
+          "queryText": "SELECT day, json_extract(payload, '$.detections_total') AS detections, json_array_length(payload, '$.species') AS species, json_extract(payload, '$.coverage.minutes_with_data') AS minutes_with_data, json_extract(payload, '$.coverage.minutes_in_day') AS minutes_in_day, round(100.0 * json_extract(payload, '$.coverage.minutes_with_data') / json_extract(payload, '$.coverage.minutes_in_day'), 1) AS telemetry_coverage FROM daily_summaries WHERE day >= date($__from / 1000, 'unixepoch', '-1 day') AND day <= date($__to / 1000, 'unixepoch', '+1 day') ORDER BY day DESC",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "telemetry_coverage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "displayName",
+                "value": "Telemetry coverage"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "minutes_with_data"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Minutes with data"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "minutes_in_day"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Minutes in day"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "timeFrom": "30d",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    }
+  ]
+}

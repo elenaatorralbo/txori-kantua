@@ -119,7 +119,7 @@ The sensors publisher and the station service share the I2C bus: stop
 | MQTT topics and payloads | [mqtt.md](mqtt.md); schemas in `contracts/mqtt/detection.schema.json` and siblings | If the document and the schemas disagree, the schemas win |
 | Broker permissions | `deploy/mosquitto/acl`, [broker.md](broker.md) | User name = service name |
 | REST API | [api.md](api.md); `contracts/openapi.yaml` | Read-only, loopback by default, no authentication: do not expose it outside the Pi |
-| Dashboard queries | `dashboards/queries.sql`, `dashboards/txori.json` | Grafana opens the database read-only (ADR 0004) |
+| Dashboard queries | `dashboards/queries.sql`, `dashboards/txori*.json` | Grafana opens the database read-only (ADR 0004) |
 | Privacy rules | [privacy.md](privacy.md), ADR 0006 | No audio on disk, in MQTT, in the API or in logs |
 
 ## Checks and diagnosis

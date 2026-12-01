@@ -1,0 +1,390 @@
+{
+  "uid": "txori-birds",
+  "title": "3 · Birds",
+  "tags": [
+    "txori-kantua"
+  ],
+  "description": "BirdNET detections: per hour, per species and the latest ones. Read from SQLite (ADR 0004).",
+  "schemaVersion": 39,
+  "version": 3,
+  "editable": false,
+  "graphTooltip": 1,
+  "timezone": "Europe/Madrid",
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Sections",
+      "type": "dashboards",
+      "tags": [
+        "txori-kantua"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "**Birds.** BirdNET detections stored by the station. Each detection is one 3-second window in which the model\nrecognised a species: an **observation, not an individual bird**. Counts are exactly what the database holds for the\nselected range. An hour without a bar means nothing was stored; it does not prove there were no birds."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Detections in range",
+      "description": "Stored detection events in the selected range. Observations, not individual birds.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "queryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Species in range",
+      "description": "Different scientific names among those detections.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "queryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Detections per hour by species",
+      "description": "Detection events per UTC hour, one series per species. An hour without a bar had no detection stored; that alone does not mean no birds, the station may not have been listening.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT (observed_at_ms / 3600000) * 3600 AS time, scientific_name AS species, count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY 1, 2 ORDER BY 1, 2",
+          "queryText": "SELECT (observed_at_ms / 3600000) * 3600 AS time, scientific_name AS species, count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY 1, 2 ORDER BY 1, 2",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.species}",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "transformations": [
+        {
+          "id": "prepareTimeSeries",
+          "options": {
+            "format": "multi"
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Detections by species",
+      "description": "Count per species in the selected range. It is the same count the database holds: SELECT count(*) FROM detections for that range. Confidence is a model score.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT scientific_name AS species, count(*) AS detections, round(max(confidence), 2) AS max_confidence, max(observed_at_ms) / 1000 AS last_detected FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY scientific_name ORDER BY detections DESC, species",
+          "queryText": "SELECT scientific_name AS species, count(*) AS detections, round(max(confidence), 2) AS max_confidence, max(observed_at_ms) / 1000 AS last_detected FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to GROUP BY scientific_name ORDER BY detections DESC, species",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_detected"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "displayName",
+                "value": "Last detected"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max_confidence"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Max confidence"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Latest detections",
+      "description": "Most recent 200 detection events of the range, with the event_id used to trace them.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, scientific_name AS species, round(confidence, 2) AS confidence, event_id FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms DESC LIMIT 200",
+          "queryText": "SELECT observed_at_ms / 1000 AS time, scientific_name AS species, round(confidence, 2) AS confidence, event_id FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms DESC LIMIT 200",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "displayName",
+                "value": "Observed at"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    }
+  ]
+}
