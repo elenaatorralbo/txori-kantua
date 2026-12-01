@@ -9,9 +9,11 @@ Pi**.
 > [docs/evidence](evidence/README.md). The guided installation by a second
 > member has **not** been done; record it with
 > [the template](templates/issue-30-guided-install.md). The systemd units for
-> ingest, API, sensors publisher and inference belong to
+> ingest, API and sensors publisher belong to
 > [#29](https://github.com/elenaatorralbo/txori-kantua/issues/29) and do not
 > exist yet: until then those processes are started by hand as shown below.
+> The inference unit (`deploy/systemd/txori-inference.service`) exists but has
+> not been installed on the Pi.
 
 ## Tested versions
 
@@ -52,7 +54,7 @@ Power off the Pi before touching any Grove cable
 | 5 | Sensor/LCD station service with bounded recovery | `deploy/provision/install_station.py` ([recovery](raspberry-recovery.md)) | Yes, [12/11](evidence/2026-11-12-recovery/validation.md) |
 | 6 | Health monitor and journal rotation | [health monitoring](health-monitoring.md), installation | Monitor run by hand on the Pi; unit not installed |
 | 7 | Ingest, API, sensors publisher | By hand, see *Running the services*; units pending #29 | Ingest and API only inside the isolated verification |
-| 8 | Grafana, SQLite data source and dashboard | [Grafana provisioning](pipeline-integration.md#grafana-draft-provisioning-21) | No |
+| 8 | Grafana, SQLite data source and dashboard | [Grafana provisioning](pipeline-integration.md) | No |
 
 Known inconsistency: step 5 installs the station under `/opt/txori-kantua/src`
 and runs it with the system Python, while steps 1–2 and the health unit use
@@ -67,7 +69,7 @@ Read from the environment; never written in Git or on a command line.
 
 | Variable | Used by | Default | Meaning |
 |---|---|---|---|
-| `TXORI_STATION_ID` | every MQTT service | none (health monitor: `station-01`) | Station identifier in topics and events; must be the same everywhere |
+| `TXORI_STATION_ID` | every MQTT service | none (the health monitor falls back to `station-01`) | Station identifier in topics and events; must be the same everywhere |
 | `TXORI_MQTT_HOST`, `TXORI_MQTT_PORT` | every MQTT service | `127.0.0.1`, `1883` | Broker address; the broker listens on loopback only |
 | `TXORI_MQTT_USERNAME`, `TXORI_MQTT_PASSWORD` | every MQTT service | user = service name, no password | Credential of that service, from `/etc/txori-kantua/mqtt/<service>.env` |
 | `TXORI_DATABASE` | ingest, API, `txori-storage` | `/var/lib/txori-kantua/events.sqlite` | Event database. Only ingest writes it |
@@ -75,6 +77,10 @@ Read from the environment; never written in Git or on a command line.
 | `TXORI_LOG_LEVEL` | API | `INFO` | Log level |
 | `TXORI_CONTRACTS_DIR` | every process that validates events | contracts of the checkout | Directory with the MQTT JSON Schemas when running from an installed copy |
 | `TXORI_DHT_PIN` | station service | set to `5` in the unit | GPIO of the DHT11 |
+| `TXORI_AUDIO_DEVICE` | inference | first USB capture card | ALSA capture device, e.g. `hw:2,0` ([audio pipeline](audio-pipeline.md)) |
+| `TXORI_BIRDNET_MODEL_DIR` | inference, optional BirdNET tests | `/opt/txori-kantua/models/birdnet-v2.4` | Directory with the BirdNET V2.4 model files |
+| `TXORI_BIRDNET_PRECISION`, `TXORI_BIRDNET_THREADS` | inference | `fp32`, `1` | Model precision and inference threads; set from the Pi benchmark of #8 |
+| `TXORI_FILTER_CONFIG` | inference | `bizkaia.json` shipped with the package | Reviewed seasonal/area/confidence filter ([audio pipeline](audio-pipeline.md)) |
 
 The other `TXORI_*` names in `deploy/` (`TXORI_HOME`, `TXORI_DATA_DIR`,
 `TXORI_CONFIG_DIR`, `TXORI_USER`, `TXORI_TIMEZONE`, `TXORI_SSH_USER`) only
@@ -99,7 +105,7 @@ read it):
 export TXORI_STATION_ID=station-01
 python -m txori_kantua.ingest                    # as user ingest: MQTT -> SQLite
 python -m txori_kantua.environment.publisher     # as user sensors: four channels every 30 s
-python -m txori_kantua.health.monitor --interval 30   # health events on stdout
+python -m txori_kantua.health.monitor --interval 30   # health events on stdout (add --mqtt to publish them, #24)
 txori-api                                        # read API on 127.0.0.1:8080
 ```
 
@@ -158,8 +164,8 @@ The sensors publisher and the station service share the I2C bus: stop
 - No step of this guide has been followed end to end by a second person.
 - Dependency versions are not pinned for the Pi; two installations on
   different days can differ.
-- There are no units for ingest, API, publisher or inference: nothing restarts
-  them after a reboot (#29).
+- There are no units for ingest, API or publisher, and the inference unit is
+  not installed: nothing restarts them after a reboot (#29).
 - The two installation layouts described above are not reconciled.
 - Physical acceptance of microphone, LCD backlight, PIR and touch is pending;
   see the closure gates in [pipeline integration](pipeline-integration.md).
