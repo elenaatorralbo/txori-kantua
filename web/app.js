@@ -236,6 +236,10 @@ async function start() {
   setInterval(poll, POLL_MS);
   setInterval(weather, WEATHER_MS);
   setInterval(tick, 1000);
+  // Photos are downloaded on the station over time: pick up new ones.
+  setInterval(async () => {
+    try { state.media = await getJSON('species/media.json'); render(false); } catch (err) { console.warn(err); }
+  }, 120000);
 }
 
 start();

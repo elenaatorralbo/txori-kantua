@@ -85,13 +85,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--force', action='store_true')
+    parser.add_argument('--first', nargs='*', default=[], metavar='NAME',
+                        help='scientific names to fetch before the rest (e.g. species already detected)')
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     index_path = args.out / 'media.json'
     index = json.loads(index_path.read_text(encoding='utf-8')) if index_path.exists() else {}
     names = json.loads(NAMES.read_text(encoding='utf-8'))
     missing = []
-    for number, scientific in enumerate(sorted(names), 1):
+    reviewed = json.loads((NAMES.parent / 'bird_names.json').read_text(encoding='utf-8'))
+    first = [n for n in [*args.first, *sorted(reviewed)] if n in names]
+    order = list(dict.fromkeys(first + sorted(names)))
+    for number, scientific in enumerate(order, 1):
         entry = index.get(scientific, {})
         image = args.out / f'{slug(scientific)}.jpg'
         if entry.get('image') and image.exists() and not args.force:

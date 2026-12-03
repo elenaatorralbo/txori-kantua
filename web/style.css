@@ -69,6 +69,7 @@ h1 { margin: 0; font-size: 1.7rem; letter-spacing: -.01em; }
 .photo img, .card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; inset: 0; }
 .photo img:not([src]), .card-photo img:not([src]) { display: none; }
 .placeholder { font-size: 3.5rem; opacity: .5; }
+img[src] + .placeholder { display: none; }
 .info { padding: 28px 30px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 .latest h3 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.1; letter-spacing: -.02em; }
 .sci { margin: 0; font-style: italic; color: var(--muted); font-size: 1.1rem; }
