@@ -1,0 +1,9 @@
+// Txori Kantua: the LCD station (user txori) may start/stop inference with the button.
+polkit.addRule(function(action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" &&
+      action.lookup("unit") == "txori-inference.service" &&
+      (action.lookup("verb") == "start" || action.lookup("verb") == "stop") &&
+      subject.user == "txori") {
+    return polkit.Result.YES;
+  }
+});
