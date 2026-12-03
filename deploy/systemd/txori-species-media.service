@@ -1,0 +1,30 @@
+[Unit]
+Description=Txori Kantua public web: download missing species photos and texts (Wikimedia)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/boot/firmware/TXORI_DISABLED
+
+# Runs once at boot in the background; photos already on disk are kept, so
+# after the first complete run it only refreshes names, texts and credits.
+# Install:
+#   sudo install -D -m 0644 tools/fetch_species_media.py /usr/local/lib/txori-kantua/fetch_species_media.py
+#   sudo install -m 0644 deploy/systemd/txori-species-media.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now txori-species-media.service
+# Progress: journalctl -u txori-species-media -o cat
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/txori-kantua/fetch_species_media.py \
+    --out /opt/txori-kantua/web/species \
+    --names /opt/txori-kantua/app/src/txori_kantua/species_names.json
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/txori-kantua/web/species
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
