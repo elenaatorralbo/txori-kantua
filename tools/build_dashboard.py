@@ -50,6 +50,14 @@ def health(field: str) -> str:
             f"FROM health_events WHERE {RANGE} ORDER BY observed_at_ms")
 
 
+#: English common name of a detection, from the BirdNET labels of every species the
+#: filter can let through (src/txori_kantua/species_names.json). Unknown names
+#: fall back to the scientific name.
+NAMES = json.loads((ROOT / 'src' / 'txori_kantua' / 'species_names.json').read_text(encoding='utf-8'))
+BIRD = ('CASE scientific_name ' + ' '.join(
+    "WHEN '{}' THEN '{}'".format(k, v['en'].replace("'", "''")) for k, v in sorted(NAMES.items()))
+    + ' ELSE scientific_name END')
+
 DAY_TIME = "CAST(strftime('%s', json_extract(payload, '$.start_utc')) AS INTEGER)"
 DAY_RANGE = ("day >= date($__from / 1000, 'unixepoch', '-1 day') "
              "AND day <= date($__to / 1000, 'unixepoch', '+1 day')")
@@ -67,14 +75,16 @@ SQL = {
     'detections_total': f"SELECT count(*) AS detections FROM detections WHERE {RANGE}",
     'species_total': f"SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE {RANGE}",
     'detections_by_species': (
-        "SELECT scientific_name AS species, count(*) AS detections, round(max(confidence), 2) AS max_confidence, "
+        f"SELECT {BIRD} AS bird, scientific_name AS species, count(*) AS detections, "
+        "round(max(confidence), 2) AS max_confidence, "
         f"max(observed_at_ms) / 1000 AS last_detected FROM detections WHERE {RANGE} "
-        "GROUP BY scientific_name ORDER BY detections DESC, species"),
+        'GROUP BY scientific_name ORDER BY detections DESC, species'),
     'detections_per_hour': (
-        "SELECT (observed_at_ms / 3600000) * 3600 AS time, scientific_name AS species, count(*) AS detections "
+        f"SELECT (observed_at_ms / 3600000) * 3600 AS time, {BIRD} AS species, count(*) AS detections "
         f"FROM detections WHERE {RANGE} GROUP BY 1, 2 ORDER BY 1, 2"),
     'latest_detections': (
-        "SELECT observed_at_ms / 1000 AS time, scientific_name AS species, round(confidence, 2) AS confidence, "
+        f"SELECT observed_at_ms / 1000 AS time, {BIRD} AS bird, scientific_name AS species, "
+        "round(confidence, 2) AS confidence, "
         f"event_id FROM detections WHERE {RANGE} ORDER BY observed_at_ms DESC LIMIT 200"),
     'service_status': (
         "SELECT s.key AS service, s.value AS status, h.observed_at_ms / 1000 AS last_update, "
@@ -160,10 +170,12 @@ class Layout:
 def series(title: str, query: str, *, unit: str, name: str, description: str, thresholds: dict | None = None,
            bars: bool = False, decimals: int | None = None, time_from: str | None = None,
            minimum: float | None = None, maximum: float | None = None, overrides: list | None = None,
-           daily: bool = False, long_by: str | None = None) -> dict:
+           daily: bool = False, long_by: str | None = None, stacked: bool = False) -> dict:
     custom = {'drawStyle': 'bars' if bars else 'line', 'lineWidth': 1, 'fillOpacity': 60 if bars else 8,
               'showPoints': 'always' if daily else 'auto', 'spanNulls': False,
               'thresholdsStyle': {'mode': 'line' if thresholds else 'off'}}
+    if stacked:
+        custom['stacking'] = {'mode': 'normal', 'group': 'A'}
     if daily:
         custom['insertNulls'] = 36 * 3600 * 1000  # a missing day breaks the line
     elif not bars:
@@ -243,6 +255,17 @@ def species_total() -> dict:
     return stat('Species in range', 'species_total', description='Different scientific names among those detections.')
 
 
+def latest_detections() -> dict:
+    return table('Latest detections', 'latest_detections',
+                 description=('Most recent 200 detection events of the range. Score is the model output, not a '
+                              'probability. The event_id used to trace an event is hidden; inspect the panel data.'),
+                 overrides=[override('time', unit='dateTimeAsIso', displayName='Observed at'),
+                            override('bird', displayName='Bird'),
+                            override('species', displayName='Scientific name'),
+                            override('confidence', unit='percentunit', decimals=0, displayName='Score'),
+                            override('event_id', **{'custom.hidden': True})])
+
+
 def service_status() -> dict:
     return table('Services: declared status and last update', 'service_status',
                  description=('Status of each service in the last health event and when that event was produced. '
@@ -260,12 +283,13 @@ of each service. Open a section with the buttons above for the detail; they keep
 Times are shown in Europe/Madrid. Everything comes from the station's own database, read-only.
 An **Age** in red (over {STALE_S} s) means that part of the station has stopped reporting.
 """), 24, 3)
+    grid.add(detections_total(), 4, 8)
+    grid.add(species_total(), 4, 8)
+    grid.add(latest_detections(), 16, 8)
     grid.add(latest_readings(), 12, 7)
     grid.add(service_status(), 12, 7)
-    grid.add(detections_total(), 6, 4)
-    grid.add(species_total(), 6, 4)
     grid.add(series('Temperature', 'temperature', unit='celsius', name='Temperature', decimals=1,
-                    description='BME280 air temperature in °C. ' + GAP_NOTE), 12, 8)
+                    description='BME280 air temperature in °C. ' + GAP_NOTE), 24, 7)
 
 
 def environment(grid: Layout) -> None:
@@ -295,7 +319,7 @@ selected range. An hour without a bar means nothing was stored; it does not prov
     grid.add(detections_total(), 4, 8)
     grid.add(species_total(), 4, 8)
     grid.add(series('Detections per hour by species', 'detections_per_hour', unit='none',
-                    name='${__field.labels.species}', bars=True, decimals=0, long_by='species',
+                    name='${__field.labels.species}', bars=True, decimals=0, long_by='species', stacked=True,
                     minimum=0, description=('Detection events per UTC hour, one series per species. An hour without a '
                                             'bar had no detection stored; that alone does not mean no birds, the '
                                             'station may not have been listening.')), 16, 8)
@@ -303,10 +327,11 @@ selected range. An hour without a bar means nothing was stored; it does not prov
                    description=('Count per species in the selected range. It is the same count the database holds: '
                                 'SELECT count(*) FROM detections for that range. Confidence is a model score.'),
                    overrides=[override('last_detected', unit='dateTimeAsIso', displayName='Last detected'),
-                              override('max_confidence', displayName='Max confidence')]), 12, 9)
-    grid.add(table('Latest detections', 'latest_detections',
-                   description='Most recent 200 detection events of the range, with the event_id used to trace them.',
-                   overrides=[override('time', unit='dateTimeAsIso', displayName='Observed at')]), 12, 9)
+                              override('bird', displayName='Bird'),
+                              override('species', displayName='Scientific name'),
+                              override('max_confidence', unit='percentunit', decimals=0,
+                                       displayName='Best score')]), 12, 9)
+    grid.add(latest_detections(), 12, 9)
 
 
 def health(grid: Layout) -> None:
@@ -388,7 +413,7 @@ def build(uid: str = 'txori-kantua') -> dict:
         'uid': uid, 'title': title, 'tags': [TAG],
         'description': description + ' Read from SQLite (ADR 0004).',
         'schemaVersion': 39, 'version': 3, 'editable': False, 'graphTooltip': 1,
-        'timezone': 'Europe/Madrid', 'refresh': '30s', 'time': {'from': 'now-6h', 'to': 'now'},
+        'timezone': 'Europe/Madrid', 'refresh': '10s', 'time': {'from': 'now-6h', 'to': 'now'},
         'timepicker': {'refresh_intervals': ['10s', '30s', '1m', '5m', '15m']},
         'templating': {'list': []}, 'annotations': {'list': []}, 'links': NAVIGATION,
         'panels': grid.panels,

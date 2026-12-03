@@ -1,0 +1,48 @@
+[Unit]
+Description=Txori Kantua read API (SQLite -> JSON, loopback only)
+After=network.target txori-ingest.service
+ConditionPathExists=!/boot/firmware/TXORI_DISABLED
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# Install (after deploy/provision/install_app.sh):
+#   sudo install -m 0644 deploy/systemd/txori-api.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now txori-api.service
+# Served to the network only through Caddy (deploy/caddy/Caddyfile).
+
+[Service]
+Type=simple
+User=txori
+Group=txori
+WorkingDirectory=/opt/txori-kantua/app
+Environment=TXORI_DATABASE=/var/lib/txori-kantua/events.sqlite
+Environment=TXORI_API_HOST=127.0.0.1
+Environment=TXORI_API_PORT=8080
+Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.api
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=10
+MemoryMax=128M
+CPUQuota=50%
+TasksMax=16
+
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+DevicePolicy=closed
+
+[Install]
+WantedBy=multi-user.target

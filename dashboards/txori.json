@@ -10,7 +10,7 @@
   "editable": false,
   "graphTooltip": 1,
   "timezone": "Europe/Madrid",
-  "refresh": "30s",
+  "refresh": "10s",
   "time": {
     "from": "now-6h",
     "to": "now"
@@ -63,6 +63,237 @@
     },
     {
       "id": 2,
+      "type": "stat",
+      "title": "Detections in range",
+      "description": "Stored detection events in the selected range. Observations, not individual birds.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "queryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Species in range",
+      "description": "Different scientific names among those detections.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "queryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Latest detections",
+      "description": "Most recent 200 detection events of the range. Score is the model output, not a probability. The event_id used to trace an event is hidden; inspect the panel data.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "txori-sqlite"
+          },
+          "queryType": "table",
+          "rawQueryText": "SELECT observed_at_ms / 1000 AS time, CASE scientific_name WHEN 'Accipiter gentilis' THEN 'Eurasian Goshawk' WHEN 'Accipiter nisus' THEN 'Eurasian Sparrowhawk' WHEN 'Acrocephalus arundinaceus' THEN 'Great Reed Warbler' WHEN 'Acrocephalus scirpaceus' THEN 'Common Reed Warbler' WHEN 'Actitis hypoleucos' THEN 'Common Sandpiper' WHEN 'Aegithalos caudatus' THEN 'Long-tailed Tit' WHEN 'Alauda arvensis' THEN 'Eurasian Skylark' WHEN 'Alca torda' THEN 'Razorbill' WHEN 'Alcedo atthis' THEN 'Common Kingfisher' WHEN 'Alectoris rufa' THEN 'Red-legged Partridge' WHEN 'Anas acuta' THEN 'Northern Pintail' WHEN 'Anas crecca' THEN 'Eurasian/Green-winged Teal' WHEN 'Anas platyrhynchos' THEN 'Mallard' WHEN 'Anser anser' THEN 'Greylag Goose' WHEN 'Anthus campestris' THEN 'Tawny Pipit' WHEN 'Anthus petrosus' THEN 'Rock Pipit' WHEN 'Anthus pratensis' THEN 'Meadow Pipit' WHEN 'Anthus spinoletta' THEN 'Water Pipit' WHEN 'Anthus trivialis' THEN 'Tree Pipit' WHEN 'Apus apus' THEN 'Common Swift' WHEN 'Apus melba' THEN 'Alpine Swift' WHEN 'Aquila chrysaetos' THEN 'Golden Eagle' WHEN 'Ardea alba' THEN 'Great White Egret' WHEN 'Ardea cinerea' THEN 'Grey Heron' WHEN 'Ardea purpurea' THEN 'Purple Heron' WHEN 'Arenaria interpres' THEN 'Ruddy Turnstone' WHEN 'Athene noctua' THEN 'Little Owl' WHEN 'Aythya ferina' THEN 'Common Pochard' WHEN 'Aythya fuligula' THEN 'Tufted Duck' WHEN 'Aythya marila' THEN 'Greater Scaup' WHEN 'Branta bernicla' THEN 'Brent Goose' WHEN 'Bubulcus ibis' THEN 'Western Cattle Egret' WHEN 'Burhinus oedicnemus' THEN 'Stone-curlew' WHEN 'Buteo buteo' THEN 'Common Buzzard' WHEN 'Calandrella brachydactyla' THEN 'Greater Short-toed Lark' WHEN 'Calidris alba' THEN 'Sanderling' WHEN 'Calidris alpina' THEN 'Dunlin' WHEN 'Calidris canutus' THEN 'Red Knot' WHEN 'Calidris ferruginea' THEN 'Curlew Sandpiper' WHEN 'Calidris minuta' THEN 'Little Stint' WHEN 'Calidris pugnax' THEN 'Ruff' WHEN 'Calonectris diomedea' THEN 'Cory''s Shearwater' WHEN 'Carduelis carduelis' THEN 'European Goldfinch' WHEN 'Carduelis citrinella' THEN 'Citril Finch' WHEN 'Cecropis daurica' THEN 'Red-rumped Swallow' WHEN 'Certhia brachydactyla' THEN 'Short-toed Treecreeper' WHEN 'Cettia cetti' THEN 'Cetti''s Warbler' WHEN 'Charadrius alexandrinus' THEN 'Kentish Plover' WHEN 'Charadrius dubius' THEN 'Little Ringed Plover' WHEN 'Charadrius hiaticula' THEN 'Common Ringed Plover' WHEN 'Chlidonias hybrida' THEN 'Whiskered Tern' WHEN 'Chloris chloris' THEN 'European Greenfinch' WHEN 'Chroicocephalus ridibundus' THEN 'Black-headed Gull' WHEN 'Ciconia ciconia' THEN 'White Stork' WHEN 'Ciconia nigra' THEN 'Black Stork' WHEN 'Cinclus cinclus' THEN 'White-throated Dipper' WHEN 'Circaetus gallicus' THEN 'Short-toed Eagle' WHEN 'Circus aeruginosus' THEN 'Western Marsh Harrier' WHEN 'Circus cyaneus' THEN 'Hen Harrier' WHEN 'Circus pygargus' THEN 'Montagu''s Harrier' WHEN 'Cisticola juncidis' THEN 'Zitting Cisticola' WHEN 'Coccothraustes coccothraustes' THEN 'Hawfinch' WHEN 'Columba livia' THEN 'Rock Dove' WHEN 'Columba oenas' THEN 'Stock Dove' WHEN 'Columba palumbus' THEN 'Common Woodpigeon' WHEN 'Corvus corax' THEN 'Common Raven' WHEN 'Corvus corone' THEN 'Carrion Crow' WHEN 'Corvus monedula' THEN 'Eurasian Jackdaw' WHEN 'Coturnix coturnix' THEN 'Common Quail' WHEN 'Cuculus canorus' THEN 'Common Cuckoo' WHEN 'Curruca communis' THEN 'Common Whitethroat' WHEN 'Curruca hortensis' THEN 'Western Orphean Warbler' WHEN 'Curruca iberiae' THEN 'Western Subalpine Warbler' WHEN 'Curruca melanocephala' THEN 'Sardinian Warbler' WHEN 'Curruca undata' THEN 'Dartford Warbler' WHEN 'Cyanistes caeruleus' THEN 'Eurasian Blue Tit' WHEN 'Cygnus olor' THEN 'Mute Swan' WHEN 'Delichon urbicum' THEN 'Western House Martin' WHEN 'Dendrocopos major' THEN 'Great Spotted Woodpecker' WHEN 'Dryobates minor' THEN 'Lesser Spotted Woodpecker' WHEN 'Dryocopus martius' THEN 'Black Woodpecker' WHEN 'Egretta garzetta' THEN 'Little Egret' WHEN 'Elanus caeruleus' THEN 'Black-winged Kite' WHEN 'Emberiza calandra' THEN 'Corn Bunting' WHEN 'Emberiza cia' THEN 'Rock Bunting' WHEN 'Emberiza cirlus' THEN 'Cirl Bunting' WHEN 'Emberiza citrinella' THEN 'Yellowhammer' WHEN 'Emberiza schoeniclus' THEN 'Common Reed Bunting' WHEN 'Erithacus rubecula' THEN 'European robin' WHEN 'Falco columbarius' THEN 'Merlin' WHEN 'Falco peregrinus' THEN 'Peregrine Falcon' WHEN 'Falco subbuteo' THEN 'Eurasian Hobby' WHEN 'Falco tinnunculus' THEN 'Common Kestrel' WHEN 'Ficedula hypoleuca' THEN 'European Pied Flycatcher' WHEN 'Fringilla coelebs' THEN 'Common chaffinch' WHEN 'Fringilla montifringilla' THEN 'Brambling' WHEN 'Fulica atra' THEN 'Eurasian Coot' WHEN 'Galerida cristata' THEN 'Crested Lark' WHEN 'Galerida theklae' THEN 'Thekla''s Lark' WHEN 'Gallinago gallinago' THEN 'Common Snipe' WHEN 'Gallinula chloropus' THEN 'Common Moorhen' WHEN 'Garrulus glandarius' THEN 'Eurasian Jay' WHEN 'Gavia immer' THEN 'Great Northern Diver' WHEN 'Grus grus' THEN 'Common Crane' WHEN 'Gyps fulvus' THEN 'Griffon Vulture' WHEN 'Haematopus ostralegus' THEN 'Eurasian Oystercatcher' WHEN 'Hieraaetus pennatus' THEN 'Booted Eagle' WHEN 'Himantopus himantopus' THEN 'Black-winged Stilt' WHEN 'Hippolais polyglotta' THEN 'Melodious Warbler' WHEN 'Hirundo rustica' THEN 'Barn Swallow' WHEN 'Ichthyaetus melanocephalus' THEN 'Mediterranean Gull' WHEN 'Jynx torquilla' THEN 'Eurasian Wryneck' WHEN 'Lanius collurio' THEN 'Red-backed Shrike' WHEN 'Lanius meridionalis' THEN 'Iberian Grey Shrike' WHEN 'Lanius senator' THEN 'Woodchat Shrike' WHEN 'Larus argentatus' THEN 'Herring Gull' WHEN 'Larus canus' THEN 'Common Gull' WHEN 'Larus fuscus' THEN 'Lesser Black-backed Gull' WHEN 'Larus marinus' THEN 'Great Black-backed Gull' WHEN 'Larus michahellis' THEN 'Yellow-legged Gull' WHEN 'Limosa lapponica' THEN 'Bar-tailed Godwit' WHEN 'Limosa limosa' THEN 'Black-tailed Godwit' WHEN 'Linaria cannabina' THEN 'Common Linnet' WHEN 'Lophophanes cristatus' THEN 'Crested Tit' WHEN 'Loxia curvirostra' THEN 'Common Crossbill' WHEN 'Lullula arborea' THEN 'Woodlark' WHEN 'Luscinia megarhynchos' THEN 'Common Nightingale' WHEN 'Luscinia svecica' THEN 'Bluethroat' WHEN 'Mareca americana' THEN 'American Wigeon' WHEN 'Mareca penelope' THEN 'Eurasian Wigeon' WHEN 'Mareca strepera' THEN 'Gadwall' WHEN 'Melanitta nigra' THEN 'Common Scoter' WHEN 'Melanocorypha calandra' THEN 'Calandra Lark' WHEN 'Merops apiaster' THEN 'European Bee-eater' WHEN 'Milvus migrans' THEN 'Black Kite' WHEN 'Milvus milvus' THEN 'Red Kite' WHEN 'Morus bassanus' THEN 'Northern Gannet' WHEN 'Motacilla alba' THEN 'Pied Wagtail/White Wagtail' WHEN 'Motacilla cinerea' THEN 'Grey Wagtail' WHEN 'Motacilla flava' THEN 'Western Yellow Wagtail' WHEN 'Muscicapa striata' THEN 'Spotted Flycatcher' WHEN 'Netta rufina' THEN 'Red-crested Pochard' WHEN 'Numenius arquata' THEN 'Eurasian Curlew' WHEN 'Numenius phaeopus' THEN 'Whimbrel' WHEN 'Nycticorax nycticorax' THEN 'Black-crowned Night Heron' WHEN 'Oenanthe oenanthe' THEN 'Northern Wheatear' WHEN 'Oriolus oriolus' THEN 'Eurasian Golden Oriole' WHEN 'Otus scops' THEN 'Eurasian Scops Owl' WHEN 'Pandion haliaetus' THEN 'Osprey' WHEN 'Parus major' THEN 'Great tit' WHEN 'Passer domesticus' THEN 'House Sparrow' WHEN 'Passer montanus' THEN 'Eurasian Tree Sparrow' WHEN 'Periparus ater' THEN 'Coal Tit' WHEN 'Pernis apivorus' THEN 'European Honey-buzzard' WHEN 'Petronia petronia' THEN 'Rock Sparrow' WHEN 'Phalacrocorax carbo' THEN 'Great Cormorant' WHEN 'Phasianus colchicus' THEN 'Common Pheasant' WHEN 'Phoenicopterus roseus' THEN 'Greater Flamingo' WHEN 'Phoenicurus ochruros' THEN 'Black Redstart' WHEN 'Phoenicurus phoenicurus' THEN 'Common Redstart' WHEN 'Phylloscopus bonelli' THEN 'Western Bonelli''s Warbler' WHEN 'Phylloscopus collybita' THEN 'Common Chiffchaff' WHEN 'Phylloscopus ibericus' THEN 'Iberian Chiffchaff' WHEN 'Phylloscopus trochilus' THEN 'Willow Warbler' WHEN 'Pica pica' THEN 'Common Magpie' WHEN 'Picus sharpei' THEN 'Iberian Green Woodpecker' WHEN 'Picus viridis' THEN 'Eurasian Green Woodpecker' WHEN 'Platalea leucorodia' THEN 'Eurasian Spoonbill' WHEN 'Pluvialis apricaria' THEN 'European Golden Plover' WHEN 'Pluvialis squatarola' THEN 'Grey Plover' WHEN 'Podiceps cristatus' THEN 'Great Crested Grebe' WHEN 'Podiceps nigricollis' THEN 'Black-necked Grebe' WHEN 'Poecile palustris' THEN 'Marsh Tit' WHEN 'Porphyrio porphyrio' THEN 'Western Swamphen' WHEN 'Prunella collaris' THEN 'Alpine Accentor' WHEN 'Prunella modularis' THEN 'Dunnock' WHEN 'Psittacula krameri' THEN 'Ring-necked Parakeet' WHEN 'Ptyonoprogne rupestris' THEN 'Eurasian Crag Martin' WHEN 'Puffinus puffinus' THEN 'Manx Shearwater' WHEN 'Pyrrhocorax pyrrhocorax' THEN 'Red-billed Chough' WHEN 'Pyrrhula pyrrhula' THEN 'Eurasian Bullfinch' WHEN 'Rallus aquaticus' THEN 'Water Rail' WHEN 'Recurvirostra avosetta' THEN 'Pied Avocet' WHEN 'Regulus ignicapilla' THEN 'Common Firecrest' WHEN 'Regulus regulus' THEN 'Goldcrest' WHEN 'Remiz pendulinus' THEN 'Eurasian Penduline Tit' WHEN 'Riparia riparia' THEN 'Sand Martin' WHEN 'Saxicola rubetra' THEN 'Whinchat' WHEN 'Saxicola rubicola' THEN 'European Stonechat' WHEN 'Serinus serinus' THEN 'European Serin' WHEN 'Sitta europaea' THEN 'Eurasian Nuthatch' WHEN 'Spatula clypeata' THEN 'Northern Shoveler' WHEN 'Spatula querquedula' THEN 'Garganey' WHEN 'Spinus spinus' THEN 'Eurasian Siskin' WHEN 'Sterna hirundo' THEN 'Common Tern' WHEN 'Sternula albifrons' THEN 'Little Tern' WHEN 'Streptopelia decaocto' THEN 'Collared Dove' WHEN 'Streptopelia turtur' THEN 'European Turtle Dove' WHEN 'Strix aluco' THEN 'Tawny Owl' WHEN 'Sturnus unicolor' THEN 'Spotless Starling' WHEN 'Sturnus vulgaris' THEN 'Common Starling' WHEN 'Sylvia atricapilla' THEN 'Eurasian Blackcap' WHEN 'Sylvia borin' THEN 'Garden Warbler' WHEN 'Tachybaptus ruficollis' THEN 'Little Grebe' WHEN 'Tadorna tadorna' THEN 'Common Shelduck' WHEN 'Thalasseus sandvicensis' THEN 'Sandwich Tern' WHEN 'Tichodroma muraria' THEN 'Wallcreeper' WHEN 'Tringa erythropus' THEN 'Spotted Redshank' WHEN 'Tringa glareola' THEN 'Wood Sandpiper' WHEN 'Tringa nebularia' THEN 'Common Greenshank' WHEN 'Tringa ochropus' THEN 'Green Sandpiper' WHEN 'Tringa totanus' THEN 'Common Redshank' WHEN 'Troglodytes troglodytes' THEN 'Eurasian wren' WHEN 'Turdus iliacus' THEN 'Redwing' WHEN 'Turdus merula' THEN 'Common blackbird' WHEN 'Turdus philomelos' THEN 'Song Thrush' WHEN 'Turdus pilaris' THEN 'Fieldfare' WHEN 'Turdus viscivorus' THEN 'Mistle Thrush' WHEN 'Upupa epops' THEN 'Eurasian Hoopoe' WHEN 'Vanellus vanellus' THEN 'Northern Lapwing' ELSE scientific_name END AS bird, scientific_name AS species, round(confidence, 2) AS confidence, event_id FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms DESC LIMIT 200",
+          "queryText": "SELECT observed_at_ms / 1000 AS time, CASE scientific_name WHEN 'Accipiter gentilis' THEN 'Eurasian Goshawk' WHEN 'Accipiter nisus' THEN 'Eurasian Sparrowhawk' WHEN 'Acrocephalus arundinaceus' THEN 'Great Reed Warbler' WHEN 'Acrocephalus scirpaceus' THEN 'Common Reed Warbler' WHEN 'Actitis hypoleucos' THEN 'Common Sandpiper' WHEN 'Aegithalos caudatus' THEN 'Long-tailed Tit' WHEN 'Alauda arvensis' THEN 'Eurasian Skylark' WHEN 'Alca torda' THEN 'Razorbill' WHEN 'Alcedo atthis' THEN 'Common Kingfisher' WHEN 'Alectoris rufa' THEN 'Red-legged Partridge' WHEN 'Anas acuta' THEN 'Northern Pintail' WHEN 'Anas crecca' THEN 'Eurasian/Green-winged Teal' WHEN 'Anas platyrhynchos' THEN 'Mallard' WHEN 'Anser anser' THEN 'Greylag Goose' WHEN 'Anthus campestris' THEN 'Tawny Pipit' WHEN 'Anthus petrosus' THEN 'Rock Pipit' WHEN 'Anthus pratensis' THEN 'Meadow Pipit' WHEN 'Anthus spinoletta' THEN 'Water Pipit' WHEN 'Anthus trivialis' THEN 'Tree Pipit' WHEN 'Apus apus' THEN 'Common Swift' WHEN 'Apus melba' THEN 'Alpine Swift' WHEN 'Aquila chrysaetos' THEN 'Golden Eagle' WHEN 'Ardea alba' THEN 'Great White Egret' WHEN 'Ardea cinerea' THEN 'Grey Heron' WHEN 'Ardea purpurea' THEN 'Purple Heron' WHEN 'Arenaria interpres' THEN 'Ruddy Turnstone' WHEN 'Athene noctua' THEN 'Little Owl' WHEN 'Aythya ferina' THEN 'Common Pochard' WHEN 'Aythya fuligula' THEN 'Tufted Duck' WHEN 'Aythya marila' THEN 'Greater Scaup' WHEN 'Branta bernicla' THEN 'Brent Goose' WHEN 'Bubulcus ibis' THEN 'Western Cattle Egret' WHEN 'Burhinus oedicnemus' THEN 'Stone-curlew' WHEN 'Buteo buteo' THEN 'Common Buzzard' WHEN 'Calandrella brachydactyla' THEN 'Greater Short-toed Lark' WHEN 'Calidris alba' THEN 'Sanderling' WHEN 'Calidris alpina' THEN 'Dunlin' WHEN 'Calidris canutus' THEN 'Red Knot' WHEN 'Calidris ferruginea' THEN 'Curlew Sandpiper' WHEN 'Calidris minuta' THEN 'Little Stint' WHEN 'Calidris pugnax' THEN 'Ruff' WHEN 'Calonectris diomedea' THEN 'Cory''s Shearwater' WHEN 'Carduelis carduelis' THEN 'European Goldfinch' WHEN 'Carduelis citrinella' THEN 'Citril Finch' WHEN 'Cecropis daurica' THEN 'Red-rumped Swallow' WHEN 'Certhia brachydactyla' THEN 'Short-toed Treecreeper' WHEN 'Cettia cetti' THEN 'Cetti''s Warbler' WHEN 'Charadrius alexandrinus' THEN 'Kentish Plover' WHEN 'Charadrius dubius' THEN 'Little Ringed Plover' WHEN 'Charadrius hiaticula' THEN 'Common Ringed Plover' WHEN 'Chlidonias hybrida' THEN 'Whiskered Tern' WHEN 'Chloris chloris' THEN 'European Greenfinch' WHEN 'Chroicocephalus ridibundus' THEN 'Black-headed Gull' WHEN 'Ciconia ciconia' THEN 'White Stork' WHEN 'Ciconia nigra' THEN 'Black Stork' WHEN 'Cinclus cinclus' THEN 'White-throated Dipper' WHEN 'Circaetus gallicus' THEN 'Short-toed Eagle' WHEN 'Circus aeruginosus' THEN 'Western Marsh Harrier' WHEN 'Circus cyaneus' THEN 'Hen Harrier' WHEN 'Circus pygargus' THEN 'Montagu''s Harrier' WHEN 'Cisticola juncidis' THEN 'Zitting Cisticola' WHEN 'Coccothraustes coccothraustes' THEN 'Hawfinch' WHEN 'Columba livia' THEN 'Rock Dove' WHEN 'Columba oenas' THEN 'Stock Dove' WHEN 'Columba palumbus' THEN 'Common Woodpigeon' WHEN 'Corvus corax' THEN 'Common Raven' WHEN 'Corvus corone' THEN 'Carrion Crow' WHEN 'Corvus monedula' THEN 'Eurasian Jackdaw' WHEN 'Coturnix coturnix' THEN 'Common Quail' WHEN 'Cuculus canorus' THEN 'Common Cuckoo' WHEN 'Curruca communis' THEN 'Common Whitethroat' WHEN 'Curruca hortensis' THEN 'Western Orphean Warbler' WHEN 'Curruca iberiae' THEN 'Western Subalpine Warbler' WHEN 'Curruca melanocephala' THEN 'Sardinian Warbler' WHEN 'Curruca undata' THEN 'Dartford Warbler' WHEN 'Cyanistes caeruleus' THEN 'Eurasian Blue Tit' WHEN 'Cygnus olor' THEN 'Mute Swan' WHEN 'Delichon urbicum' THEN 'Western House Martin' WHEN 'Dendrocopos major' THEN 'Great Spotted Woodpecker' WHEN 'Dryobates minor' THEN 'Lesser Spotted Woodpecker' WHEN 'Dryocopus martius' THEN 'Black Woodpecker' WHEN 'Egretta garzetta' THEN 'Little Egret' WHEN 'Elanus caeruleus' THEN 'Black-winged Kite' WHEN 'Emberiza calandra' THEN 'Corn Bunting' WHEN 'Emberiza cia' THEN 'Rock Bunting' WHEN 'Emberiza cirlus' THEN 'Cirl Bunting' WHEN 'Emberiza citrinella' THEN 'Yellowhammer' WHEN 'Emberiza schoeniclus' THEN 'Common Reed Bunting' WHEN 'Erithacus rubecula' THEN 'European robin' WHEN 'Falco columbarius' THEN 'Merlin' WHEN 'Falco peregrinus' THEN 'Peregrine Falcon' WHEN 'Falco subbuteo' THEN 'Eurasian Hobby' WHEN 'Falco tinnunculus' THEN 'Common Kestrel' WHEN 'Ficedula hypoleuca' THEN 'European Pied Flycatcher' WHEN 'Fringilla coelebs' THEN 'Common chaffinch' WHEN 'Fringilla montifringilla' THEN 'Brambling' WHEN 'Fulica atra' THEN 'Eurasian Coot' WHEN 'Galerida cristata' THEN 'Crested Lark' WHEN 'Galerida theklae' THEN 'Thekla''s Lark' WHEN 'Gallinago gallinago' THEN 'Common Snipe' WHEN 'Gallinula chloropus' THEN 'Common Moorhen' WHEN 'Garrulus glandarius' THEN 'Eurasian Jay' WHEN 'Gavia immer' THEN 'Great Northern Diver' WHEN 'Grus grus' THEN 'Common Crane' WHEN 'Gyps fulvus' THEN 'Griffon Vulture' WHEN 'Haematopus ostralegus' THEN 'Eurasian Oystercatcher' WHEN 'Hieraaetus pennatus' THEN 'Booted Eagle' WHEN 'Himantopus himantopus' THEN 'Black-winged Stilt' WHEN 'Hippolais polyglotta' THEN 'Melodious Warbler' WHEN 'Hirundo rustica' THEN 'Barn Swallow' WHEN 'Ichthyaetus melanocephalus' THEN 'Mediterranean Gull' WHEN 'Jynx torquilla' THEN 'Eurasian Wryneck' WHEN 'Lanius collurio' THEN 'Red-backed Shrike' WHEN 'Lanius meridionalis' THEN 'Iberian Grey Shrike' WHEN 'Lanius senator' THEN 'Woodchat Shrike' WHEN 'Larus argentatus' THEN 'Herring Gull' WHEN 'Larus canus' THEN 'Common Gull' WHEN 'Larus fuscus' THEN 'Lesser Black-backed Gull' WHEN 'Larus marinus' THEN 'Great Black-backed Gull' WHEN 'Larus michahellis' THEN 'Yellow-legged Gull' WHEN 'Limosa lapponica' THEN 'Bar-tailed Godwit' WHEN 'Limosa limosa' THEN 'Black-tailed Godwit' WHEN 'Linaria cannabina' THEN 'Common Linnet' WHEN 'Lophophanes cristatus' THEN 'Crested Tit' WHEN 'Loxia curvirostra' THEN 'Common Crossbill' WHEN 'Lullula arborea' THEN 'Woodlark' WHEN 'Luscinia megarhynchos' THEN 'Common Nightingale' WHEN 'Luscinia svecica' THEN 'Bluethroat' WHEN 'Mareca americana' THEN 'American Wigeon' WHEN 'Mareca penelope' THEN 'Eurasian Wigeon' WHEN 'Mareca strepera' THEN 'Gadwall' WHEN 'Melanitta nigra' THEN 'Common Scoter' WHEN 'Melanocorypha calandra' THEN 'Calandra Lark' WHEN 'Merops apiaster' THEN 'European Bee-eater' WHEN 'Milvus migrans' THEN 'Black Kite' WHEN 'Milvus milvus' THEN 'Red Kite' WHEN 'Morus bassanus' THEN 'Northern Gannet' WHEN 'Motacilla alba' THEN 'Pied Wagtail/White Wagtail' WHEN 'Motacilla cinerea' THEN 'Grey Wagtail' WHEN 'Motacilla flava' THEN 'Western Yellow Wagtail' WHEN 'Muscicapa striata' THEN 'Spotted Flycatcher' WHEN 'Netta rufina' THEN 'Red-crested Pochard' WHEN 'Numenius arquata' THEN 'Eurasian Curlew' WHEN 'Numenius phaeopus' THEN 'Whimbrel' WHEN 'Nycticorax nycticorax' THEN 'Black-crowned Night Heron' WHEN 'Oenanthe oenanthe' THEN 'Northern Wheatear' WHEN 'Oriolus oriolus' THEN 'Eurasian Golden Oriole' WHEN 'Otus scops' THEN 'Eurasian Scops Owl' WHEN 'Pandion haliaetus' THEN 'Osprey' WHEN 'Parus major' THEN 'Great tit' WHEN 'Passer domesticus' THEN 'House Sparrow' WHEN 'Passer montanus' THEN 'Eurasian Tree Sparrow' WHEN 'Periparus ater' THEN 'Coal Tit' WHEN 'Pernis apivorus' THEN 'European Honey-buzzard' WHEN 'Petronia petronia' THEN 'Rock Sparrow' WHEN 'Phalacrocorax carbo' THEN 'Great Cormorant' WHEN 'Phasianus colchicus' THEN 'Common Pheasant' WHEN 'Phoenicopterus roseus' THEN 'Greater Flamingo' WHEN 'Phoenicurus ochruros' THEN 'Black Redstart' WHEN 'Phoenicurus phoenicurus' THEN 'Common Redstart' WHEN 'Phylloscopus bonelli' THEN 'Western Bonelli''s Warbler' WHEN 'Phylloscopus collybita' THEN 'Common Chiffchaff' WHEN 'Phylloscopus ibericus' THEN 'Iberian Chiffchaff' WHEN 'Phylloscopus trochilus' THEN 'Willow Warbler' WHEN 'Pica pica' THEN 'Common Magpie' WHEN 'Picus sharpei' THEN 'Iberian Green Woodpecker' WHEN 'Picus viridis' THEN 'Eurasian Green Woodpecker' WHEN 'Platalea leucorodia' THEN 'Eurasian Spoonbill' WHEN 'Pluvialis apricaria' THEN 'European Golden Plover' WHEN 'Pluvialis squatarola' THEN 'Grey Plover' WHEN 'Podiceps cristatus' THEN 'Great Crested Grebe' WHEN 'Podiceps nigricollis' THEN 'Black-necked Grebe' WHEN 'Poecile palustris' THEN 'Marsh Tit' WHEN 'Porphyrio porphyrio' THEN 'Western Swamphen' WHEN 'Prunella collaris' THEN 'Alpine Accentor' WHEN 'Prunella modularis' THEN 'Dunnock' WHEN 'Psittacula krameri' THEN 'Ring-necked Parakeet' WHEN 'Ptyonoprogne rupestris' THEN 'Eurasian Crag Martin' WHEN 'Puffinus puffinus' THEN 'Manx Shearwater' WHEN 'Pyrrhocorax pyrrhocorax' THEN 'Red-billed Chough' WHEN 'Pyrrhula pyrrhula' THEN 'Eurasian Bullfinch' WHEN 'Rallus aquaticus' THEN 'Water Rail' WHEN 'Recurvirostra avosetta' THEN 'Pied Avocet' WHEN 'Regulus ignicapilla' THEN 'Common Firecrest' WHEN 'Regulus regulus' THEN 'Goldcrest' WHEN 'Remiz pendulinus' THEN 'Eurasian Penduline Tit' WHEN 'Riparia riparia' THEN 'Sand Martin' WHEN 'Saxicola rubetra' THEN 'Whinchat' WHEN 'Saxicola rubicola' THEN 'European Stonechat' WHEN 'Serinus serinus' THEN 'European Serin' WHEN 'Sitta europaea' THEN 'Eurasian Nuthatch' WHEN 'Spatula clypeata' THEN 'Northern Shoveler' WHEN 'Spatula querquedula' THEN 'Garganey' WHEN 'Spinus spinus' THEN 'Eurasian Siskin' WHEN 'Sterna hirundo' THEN 'Common Tern' WHEN 'Sternula albifrons' THEN 'Little Tern' WHEN 'Streptopelia decaocto' THEN 'Collared Dove' WHEN 'Streptopelia turtur' THEN 'European Turtle Dove' WHEN 'Strix aluco' THEN 'Tawny Owl' WHEN 'Sturnus unicolor' THEN 'Spotless Starling' WHEN 'Sturnus vulgaris' THEN 'Common Starling' WHEN 'Sylvia atricapilla' THEN 'Eurasian Blackcap' WHEN 'Sylvia borin' THEN 'Garden Warbler' WHEN 'Tachybaptus ruficollis' THEN 'Little Grebe' WHEN 'Tadorna tadorna' THEN 'Common Shelduck' WHEN 'Thalasseus sandvicensis' THEN 'Sandwich Tern' WHEN 'Tichodroma muraria' THEN 'Wallcreeper' WHEN 'Tringa erythropus' THEN 'Spotted Redshank' WHEN 'Tringa glareola' THEN 'Wood Sandpiper' WHEN 'Tringa nebularia' THEN 'Common Greenshank' WHEN 'Tringa ochropus' THEN 'Green Sandpiper' WHEN 'Tringa totanus' THEN 'Common Redshank' WHEN 'Troglodytes troglodytes' THEN 'Eurasian wren' WHEN 'Turdus iliacus' THEN 'Redwing' WHEN 'Turdus merula' THEN 'Common blackbird' WHEN 'Turdus philomelos' THEN 'Song Thrush' WHEN 'Turdus pilaris' THEN 'Fieldfare' WHEN 'Turdus viscivorus' THEN 'Mistle Thrush' WHEN 'Upupa epops' THEN 'Eurasian Hoopoe' WHEN 'Vanellus vanellus' THEN 'Northern Lapwing' ELSE scientific_name END AS bird, scientific_name AS species, round(confidence, 2) AS confidence, event_id FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to ORDER BY observed_at_ms DESC LIMIT 200",
+          "timeColumns": [
+            "time",
+            "last_update",
+            "last_detected"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "displayName",
+                "value": "Observed at"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bird"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bird"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "species"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Scientific name"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "confidence"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "displayName",
+                "value": "Score"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "event_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "txori-sqlite"
+      }
+    },
+    {
+      "id": 5,
       "type": "table",
       "title": "Latest readings",
       "description": "Last environment event received, whatever the selected range. Each channel with its stored unit and quality. Age above 120 s means the sensors are not reporting.",
@@ -189,7 +420,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 3,
+        "y": 11,
         "w": 12,
         "h": 7
       },
@@ -199,7 +430,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 6,
       "type": "table",
       "title": "Services: declared status and last update",
       "description": "Status of each service in the last health event and when that event was produced. The message is retained: above 120 s the status is stale and must not be trusted.",
@@ -334,7 +565,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 3,
+        "y": 11,
         "w": 12,
         "h": 7
       },
@@ -344,119 +575,7 @@
       }
     },
     {
-      "id": 4,
-      "type": "stat",
-      "title": "Detections in range",
-      "description": "Stored detection events in the selected range. Observations, not individual birds.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "queryText": "SELECT count(*) AS detections FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "noValue": "No data",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 10,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      }
-    },
-    {
-      "id": 5,
-      "type": "stat",
-      "title": "Species in range",
-      "description": "Different scientific names among those detections.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "txori-sqlite"
-          },
-          "queryType": "table",
-          "rawQueryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "queryText": "SELECT count(DISTINCT scientific_name) AS species FROM detections WHERE observed_at_ms >= $__from AND observed_at_ms < $__to",
-          "timeColumns": [
-            "time",
-            "last_update",
-            "last_detected"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "noValue": "No data",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 10,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "txori-sqlite"
-      }
-    },
-    {
-      "id": 6,
+      "id": 7,
       "type": "timeseries",
       "title": "Temperature",
       "description": "BME280 air temperature in °C. A break in the line is missing data (sensor failure or station stopped), never a zero.",
@@ -512,10 +631,10 @@
         }
       },
       "gridPos": {
-        "x": 12,
-        "y": 10,
-        "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 7
       },
       "datasource": {
         "type": "frser-sqlite-datasource",

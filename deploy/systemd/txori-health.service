@@ -14,6 +14,8 @@ StartLimitBurst=3
 # deploy/mosquitto/setup_broker.sh. Without that file the broker rejects the
 # connection and the events only reach journald; the monitor keeps running.
 # Add one --service name=unit per deployed service (ingest, api, sensors...).
+# Inference is left out on purpose: the LCD button stops it to pause listening,
+# which is not a failure. Its online/offline state is in the MQTT availability.
 
 [Service]
 Type=simple
@@ -31,7 +33,8 @@ Environment=TXORI_STATION_ID=station-01
 EnvironmentFile=-/etc/txori-kantua/mqtt/monitor.env
 ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.health.monitor --interval 30 --mqtt \
     --disk-path /var/lib/txori-kantua \
-    --service station=txori-kantua.service --service broker=mosquitto.service
+    --service station=txori-kantua.service --service broker=mosquitto.service \
+    --service sensors=txori-sensors.service --service ingest=txori-ingest.service
 Restart=on-failure
 RestartSec=30
 TimeoutStopSec=10
