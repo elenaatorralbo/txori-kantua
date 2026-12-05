@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import queue
+import shutil
 import signal
 import threading
 import time
@@ -19,19 +20,55 @@ from .storage import Store
 
 LOG=logging.getLogger(__name__)
 
+#: Free space below which low-disk mode starts (ADR 0007, issue #26).
+MIN_FREE_BYTES=2*1024**3
+#: Kinds dropped in low-disk mode: the dominant volume and the least valuable
+#: long term. Detections and availability are still stored.
+SHED_WHEN_LOW_DISK=frozenset({'environment','health'})
+#: Seconds between two free-space checks; statvfs per message would be waste.
+DISK_CHECK_SECONDS=5
+
 
 class Ingestor:
     """Worker owns SQLite; network thread enqueues at most capacity metadata messages.
 
     A rejected queue entry is never ACKed. Reconnect with the persistent session
     redelivers it. Invalid payloads are ACKed and counted without logging content.
+
+    Low-disk mode (#26): when ``free_bytes()`` falls below ``min_free_bytes``,
+    environment and health events are ACKed **without being stored** and counted
+    as ``shed``, so a nearly full card keeps recording detections instead of
+    blocking every kind. It ends by itself when space comes back.
     """
-    def __init__(self,path,capacity=1000):
+    def __init__(self,path,capacity=1000,*,free_bytes=None,min_free_bytes=MIN_FREE_BYTES,
+                 clock=time.monotonic):
         if capacity<1: raise ValueError('capacity must be positive')
+        if min_free_bytes<0: raise ValueError('min_free_bytes must not be negative')
         self.path=path
         self.pending=queue.Queue(maxsize=capacity)
         self.stats=Counter()
         self.reconnect=threading.Event()
+        self.free_bytes,self.min_free_bytes,self.clock=free_bytes,min_free_bytes,clock
+        self.low_disk=False
+        self._disk_checked_at=None
+
+    def check_disk(self):
+        """Update low-disk mode at most every DISK_CHECK_SECONDS; return it."""
+        if self.free_bytes is None: return False
+        now=self.clock()
+        if self._disk_checked_at is not None and now-self._disk_checked_at<DISK_CHECK_SECONDS:
+            return self.low_disk
+        self._disk_checked_at=now
+        try: free=self.free_bytes()
+        except OSError:
+            LOG.warning('free space could not be measured; low-disk mode unchanged')
+            return self.low_disk
+        low=free<self.min_free_bytes
+        if low!=self.low_disk:
+            if low: LOG.error('low disk space: %d bytes free; environment and health are not stored',free)
+            else: LOG.info('disk space recovered: %d bytes free',free)
+        self.low_disk=low
+        return low
 
     def receive(self,client,userdata,msg):
         try:
@@ -62,6 +99,11 @@ class Ingestor:
                 try: item=self.pending.get(timeout=.2)
                 except queue.Empty: continue
                 kind,event,mid,qos=item
+                if kind in SHED_WHEN_LOW_DISK and self.check_disk():
+                    self.stats['shed']+=1
+                    client.ack(mid,qos)
+                    self.pending.task_done()
+                    continue
                 delay=1
                 while not stop.is_set():
                     try:
@@ -89,7 +131,10 @@ def main():
     import paho.mqtt.client as mqtt
     logging.basicConfig(level=logging.INFO)
     settings=MqttSettings.from_env(service='ingest')
-    consumer=Ingestor(os.environ.get('TXORI_DATABASE','/var/lib/txori-kantua/events.sqlite'))
+    database=os.environ.get('TXORI_DATABASE','/var/lib/txori-kantua/events.sqlite')
+    data_dir=os.path.dirname(os.path.abspath(database))
+    consumer=Ingestor(database,free_bytes=lambda:shutil.disk_usage(data_dir).free,
+                      min_free_bytes=int(os.environ.get('TXORI_MIN_FREE_BYTES',MIN_FREE_BYTES)))
     stop=threading.Event()
     for sig in (signal.SIGINT,signal.SIGTERM): signal.signal(sig,lambda *_:stop.set())
     client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,

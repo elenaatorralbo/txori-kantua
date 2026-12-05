@@ -117,8 +117,10 @@ observation time. Storage errors hold the current message without acknowledging
 it; the network queue remains bounded. A full queue requests reconnection after
 room becomes available so the persistent broker session can redeliver. Broker
 queue limits still imply possible loss after a sufficiently long outage; this
-is not an unlimited durable delivery guarantee. The planned 60-second outage,
-low-disk test and resource-budget measurements remain acceptance work for #26.
+is not an unlimited durable delivery guarantee. Below `TXORI_MIN_FREE_BYTES`
+of free space ingest stops storing environment and health events and keeps
+detections ([resilience](resilience.md)). The 60-second outage runs in CI; the
+physical tests on the Pi and the resource-budget measurements remain open (#26).
 
 Daily coverage currently counts minutes with **any** station event. That does
 not prove that audio capture/inference ran for those minutes. Zero detections
