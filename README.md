@@ -109,7 +109,7 @@ diagnosis, and states for each step whether it has been done on the real Pi.
 - [Installation and operations](docs/operations.md) · [Hardware and test evidence](docs/hardware.md) · [Raspberry Pi provisioning and Python environment](docs/provisioning.md) · [USB microphone capture](docs/audio-capture.md) · [Environmental sensors](docs/environment-sensors.md) · [BirdNET feasibility](docs/birdnet-feasibility.md) · [Audio pipeline: windows, inference, filtering](docs/audio-pipeline.md) · [Health monitoring](docs/health-monitoring.md)
 - [SCRUM and responsibilities](docs/scrum.md) · [Roadmap](docs/roadmap.md) · [Indexed backlog](docs/backlog.md) · [Sprint 1 review](docs/sprint1-review.md)
 - [MQTT and JSON](docs/mqtt.md) · [Mosquitto broker](docs/broker.md) · [Detection publishing](docs/detection-publishing.md) · [REST API](docs/api.md) · [Executable contracts](contracts/README.md) · [Daily aggregates](docs/daily-aggregates.md) · [Grafana dashboard](docs/dashboard.md)
-- [Privacy](docs/privacy.md) · [MVP validation](docs/acceptance.md) · [Sensor-to-dashboard demonstration](docs/pipeline-demo.md)
+- [Privacy](docs/privacy.md) · [MVP validation](docs/acceptance.md) · [Publishing a release](docs/release.md) · [Sensor-to-dashboard demonstration](docs/pipeline-demo.md)
 - [GitHub and Wiki configuration](docs/github-management.md)
 - [How to contribute](CONTRIBUTING.md)
 
