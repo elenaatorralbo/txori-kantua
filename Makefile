@@ -63,8 +63,12 @@ dashboards-check: ## pi: run every Grafana panel against the live database
 	@sudo env GRAFANA_USER=demo GRAFANA_PASSWORD=txori-demo \
 	  python3 tools/check_dashboard.py --grafana http://127.0.0.1:3000 --db /var/lib/txori-kantua/events.sqlite
 
-hardware-test: ## pi: hardware tests (microphone, I2C, GPIO, model, privacy)
-	cd /opt/txori-kantua/app && sudo -u txori /opt/txori-kantua/venv/bin/python -m pytest -q -p no:cacheprovider -m hardware tests/hardware
+hardware-test: ## pi: hardware tests (microphone, I2C, GPIO, model, privacy); pauses listening meanwhile
+	@was=$$(systemctl is-active txori-inference); \
+	if [ "$$was" = active ]; then echo "pausing listening (the test needs the microphone)"; sudo systemctl stop txori-inference; fi; \
+	cd /opt/txori-kantua/app && sudo -u txori /opt/txori-kantua/venv/bin/python -m pytest -q -p no:cacheprovider -m hardware tests/hardware; rc=$$?; \
+	if [ "$$was" = active ]; then sudo systemctl start txori-inference; echo "listening resumed"; fi; \
+	exit $$rc
 
 # --- laptop ---------------------------------------------------------------------------
 
