@@ -2,10 +2,73 @@
 
 IoT station that brings nature closer to people through local recognition of bird songs and an interactive experience. University project on a Raspberry Pi 5; the work accounts for **65 % of the course grade**.
 
+## Demo: links and access
+
+With the Pi switched on and your computer on the **same network**:
+
+| What | Link | Access |
+|---|---|---|
+| **Public live page** (latest bird, today's species, ES/EU/EN) | http://mprs.local/ | open |
+| **Grafana dashboards** | http://mprs.local:3000/ | user **`demo`**, password **`txori-demo`** (read-only) |
+| └ Overview | http://mprs.local:3000/d/txori-kantua | |
+| └ Environment | http://mprs.local:3000/d/txori-environment | |
+| └ Birds | http://mprs.local:3000/d/txori-birds | |
+| └ Station health | http://mprs.local:3000/d/txori-health | |
+| └ Daily trends | http://mprs.local:3000/d/txori-trends | |
+
+- If `mprs.local` does not resolve, use the Pi's IP (`hostname -I` on the Pi,
+  or the router's list). Networks that isolate clients, such as many corporate
+  or guest Wi-Fi networks, block the access.
+- **Grove button** (D26 port, GPIO27): starts and stops listening. The **LCD**
+  shows whether the station is listening and the latest detection.
+- The `demo` account can only view. The admin password is generated on the Pi
+  and never leaves it: `sudo cat /root/grafana-admin-password`.
+
+## Install on a Raspberry Pi: one command
+
+On a Raspberry Pi 5 with Raspberry Pi OS Trixie 64-bit, network access and the
+hardware connected ([wiring](docs/operations.md#wiring)):
+
+```sh
+git clone https://github.com/elenaatorralbo/txori-kantua.git
+cd txori-kantua
+make install      # 10-20 min the first time; asks for sudo
+sudo reboot       # once, so that I2C and the RAM-only swap take effect
+make check        # after the reboot: everything must say OK
+```
+
+From then on the station starts by itself whenever the Pi is powered, with no
+login. `make install` is idempotent: run it again to update after
+`git pull` (or use `make update`). It never deletes the data, the MQTT
+credentials or the Grafana admin password. What it installs, step by step, is
+listed in [`deploy/install_all.sh`](deploy/install_all.sh).
+
+## Common commands
+
+Run `make` to list them all.
+
+| On the Pi | |
+|---|---|
+| `make check` | Services, public page, API, Grafana and fresh data, with OK/FAIL |
+| `make urls` | Links and demo credentials |
+| `make listen-on` / `make listen-off` | Start or stop listening without the button |
+| `make logs` | Follow the logs of every service |
+| `make status` | systemd state of every unit |
+| `make restart` | Restart every station service |
+| `make recovery` | Full post-reboot report ([#29](https://github.com/elenaatorralbo/txori-kantua/issues/29)) |
+| `make dashboards-check` | Run every Grafana panel against the live database |
+| `make hardware-test` | Microphone, I2C, GPIO, model and privacy checks |
+
+| On a laptop | |
+|---|---|
+| `make dev` | Create `.venv` with the package and the test tools |
+| `make test` | The test suite as CI runs it (no broker, model or hardware) |
+
 ## Actual status
 
-**Integration in progress, 30 November 2026. The complete station is not yet
-deployed or accepted.** The three lists below are kept apart on purpose; the
+**10 December 2026: the complete station runs on the Pi, installed from this
+repository with `make install`. MVP acceptance ([#31](https://github.com/elenaatorralbo/txori-kantua/issues/31))
+is still pending.** The three lists below are kept apart on purpose; the
 detail and the evidence are in [integration status](docs/pipeline-integration.md)
 and the [installation and operations guide](docs/operations.md).
 
@@ -37,8 +100,9 @@ the broker integration on Linux. None of this is physical evidence.
   measured on the Pi.
 - The LCD backlight cannot be switched off with the installed driver; PIR
   cycles are not measured and no touch sensor is connected.
-- Broker, ingest, API, health monitor and Grafana are not installed as
-  services on the Pi; dependency versions are not pinned.
+- Dependency versions are pinned from the working Pi
+  ([`deploy/requirements-pi.lock`](deploy/requirements-pi.lock)); recovery
+  after two reboots is recorded in [#29](https://github.com/elenaatorralbo/txori-kantua/issues/29).
 - Nobody other than the authors has reproduced the installation.
 
 ### Future improvements, outside the MVP

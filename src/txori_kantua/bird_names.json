@@ -3,5 +3,12 @@
   "Erithacus rubecula": {"es": "Petirrojo europeo", "eu": "Txantxangorria", "en": "European robin"},
   "Parus major": {"es": "Carbonero común", "eu": "Kaskabeltz handia", "en": "Great tit"},
   "Fringilla coelebs": {"es": "Pinzón vulgar", "eu": "Txonta arrunta", "en": "Common chaffinch"},
-  "Troglodytes troglodytes": {"es": "Chochín paleártico", "eu": "Txepetx eurasiarra", "en": "Eurasian wren"}
+  "Troglodytes troglodytes": {"es": "Chochín paleártico", "eu": "Txepetx eurasiarra", "en": "Eurasian wren"},
+  "Larus michahellis": {"es": "Gaviota patiamarilla", "eu": "Kaio hankahoria", "en": "Yellow-legged gull"},
+  "Corvus corone": {"es": "Corneja negra", "eu": "Belabeltza", "en": "Carrion crow"},
+  "Columba livia": {"es": "Paloma bravía", "eu": "Haitz-usoa", "en": "Rock dove"},
+  "Columba palumbus": {"es": "Paloma torcaz", "eu": "Pagausoa", "en": "Common wood pigeon"},
+  "Passer domesticus": {"es": "Gorrión común", "eu": "Etxe-txolarrea", "en": "House sparrow"},
+  "Hirundo rustica": {"es": "Golondrina común", "eu": "Enara arrunta", "en": "Barn swallow"},
+  "Cyanistes caeruleus": {"es": "Herrerillo común", "eu": "Amilotx urdina", "en": "Eurasian blue tit"}
 }

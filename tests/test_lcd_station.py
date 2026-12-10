@@ -132,7 +132,8 @@ def test_bundled_catalogue_covers_evaluation_species():
     from importlib.resources import files
     catalogue = load_catalogue(None)
     corpus = json.loads(files('txori_kantua.audio').joinpath('corpus.json').read_text())
-    assert set(catalogue) == {r['species'] for r in corpus['recordings']}
+    # Covers every evaluation species; it may also hold other reviewed names.
+    assert {r['species'] for r in corpus['recordings']} <= set(catalogue)
     assert all(set(names) == {'es', 'eu', 'en'} for names in catalogue.values())
 
 

@@ -13,11 +13,14 @@ panel fails, a dashboard is missing, its panels differ from the file or a count
 differs.
 
 Needs a Grafana user allowed to view the dashboard: anonymous viewer access,
-or a service-account token in the ``GRAFANA_TOKEN`` environment variable.
+a service-account token in the ``GRAFANA_TOKEN`` environment variable, or a
+user and password in ``GRAFANA_USER`` and ``GRAFANA_PASSWORD`` (such as the
+read-only ``demo`` account created by deploy/grafana/install_grafana.sh).
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import sqlite3
@@ -35,6 +38,9 @@ def call(base, path, body=None):
     headers = {'Content-Type': 'application/json'}
     if os.environ.get('GRAFANA_TOKEN'):
         headers['Authorization'] = 'Bearer ' + os.environ['GRAFANA_TOKEN']
+    elif os.environ.get('GRAFANA_USER'):
+        pair = f"{os.environ['GRAFANA_USER']}:{os.environ.get('GRAFANA_PASSWORD', '')}"
+        headers['Authorization'] = 'Basic ' + base64.b64encode(pair.encode()).decode()
     request = urllib.request.Request(base.rstrip('/') + path, json.dumps(body).encode() if body else None, headers)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:

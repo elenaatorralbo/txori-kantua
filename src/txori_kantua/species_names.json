@@ -248,24 +248,27 @@
   "es": "Picogordo Común"
  },
  "Columba livia": {
-  "en": "Rock Dove",
-  "es": "Paloma Bravía"
+  "en": "Rock dove",
+  "es": "Paloma bravía",
+  "eu": "Haitz-usoa"
  },
  "Columba oenas": {
   "en": "Stock Dove",
   "es": "Paloma Zurita"
  },
  "Columba palumbus": {
-  "en": "Common Woodpigeon",
-  "es": "Paloma Torcaz"
+  "en": "Common wood pigeon",
+  "es": "Paloma torcaz",
+  "eu": "Pagausoa"
  },
  "Corvus corax": {
   "en": "Common Raven",
   "es": "Cuervo Grande"
  },
  "Corvus corone": {
-  "en": "Carrion Crow",
-  "es": "Corneja Negra"
+  "en": "Carrion crow",
+  "es": "Corneja negra",
+  "eu": "Belabeltza"
  },
  "Corvus monedula": {
   "en": "Eurasian Jackdaw",
@@ -300,8 +303,9 @@
   "es": "Curruca Rabilarga"
  },
  "Cyanistes caeruleus": {
-  "en": "Eurasian Blue Tit",
-  "es": "Herrerillo Común"
+  "en": "Eurasian blue tit",
+  "es": "Herrerillo común",
+  "eu": "Amilotx urdina"
  },
  "Cygnus olor": {
   "en": "Mute Swan",
@@ -438,8 +442,9 @@
   "es": "Zarcero Políglota"
  },
  "Hirundo rustica": {
-  "en": "Barn Swallow",
-  "es": "Golondrina Común"
+  "en": "Barn swallow",
+  "es": "Golondrina común",
+  "eu": "Enara arrunta"
  },
  "Ichthyaetus melanocephalus": {
   "en": "Mediterranean Gull",
@@ -478,8 +483,9 @@
   "es": "Gavión Atlántico"
  },
  "Larus michahellis": {
-  "en": "Yellow-legged Gull",
-  "es": "Gaviota Patiamarilla"
+  "en": "Yellow-legged gull",
+  "es": "Gaviota patiamarilla",
+  "eu": "Kaio hankahoria"
  },
  "Limosa lapponica": {
   "en": "Bar-tailed Godwit",
@@ -603,8 +609,9 @@
   "eu": "Kaskabeltz handia"
  },
  "Passer domesticus": {
-  "en": "House Sparrow",
-  "es": "Gorrión Común"
+  "en": "House sparrow",
+  "es": "Gorrión común",
+  "eu": "Etxe-txolarrea"
  },
  "Passer montanus": {
   "en": "Eurasian Tree Sparrow",

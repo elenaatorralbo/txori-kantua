@@ -24,11 +24,11 @@ SRC="$APP_HOME/app"
 FREEZE=0
 # The sensors publisher needs smbus2 inside the venv: the apt python3-smbus2
 # of the system Python is not visible from it (seen on the Pi, 1/12/2026).
-EXTRAS="[sensors]"
+EXTRAS="[sensors,birdnet]"
 for arg in "$@"; do
   case "$arg" in
     --freeze) FREEZE=1 ;;
-    --with-dev) EXTRAS="[sensors,dev]" ;;
+    --with-dev) EXTRAS="[sensors,birdnet,dev]" ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
