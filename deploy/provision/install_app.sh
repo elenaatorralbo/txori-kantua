@@ -57,7 +57,9 @@ as_app "$VENV/bin/python" -m pip install --quiet --upgrade pip
 
 if [ -f "$LOCK" ]; then
   log "installing with the versions pinned in $(basename "$LOCK")"
-  as_app "$VENV/bin/python" -m pip install --constraint "$LOCK" --editable "$SRC$EXTRAS"
+  # pip runs as the service user, who cannot read the deployer's home: use a copy.
+  install -o "$APP_USER" -g "$APP_USER" -m 0644 "$LOCK" "$SRC/requirements-pi.lock"
+  as_app "$VENV/bin/python" -m pip install --constraint "$SRC/requirements-pi.lock" --editable "$SRC$EXTRAS"
 else
   log "WARNING: $(basename "$LOCK") does not exist; installing the latest compatible versions"
   log "         once it is verified to work, repeat with --freeze and commit the file"
