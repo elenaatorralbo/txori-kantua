@@ -1,10 +1,16 @@
 name: tests
+# Regression suite of issue #27; what each job proves is in docs/testing.md.
+# No job uses secrets or hardware: credentials are generated per run and the
+# broker, database and models are ephemeral.
 on:
   pull_request:
   push:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -18,7 +24,15 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[dev]'
-      - run: python -m pytest -m 'not hardware and not broker and not model'
+      - name: Unit, contract and fault tests (no hardware, broker or model)
+        run: python -m pytest -m 'not hardware and not broker and not model' --junitxml=junit-unit-${{ matrix.python }}.xml
+      - name: Hardware tests still import and are collected (they run only on the Pi)
+        run: python -m pytest -m hardware --collect-only -q
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-unit-${{ matrix.python }}
+          path: junit-unit-${{ matrix.python }}.xml
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -37,4 +51,43 @@ jobs:
             fi
           done
       - run: python -m pip install -e '.[dev]'
-      - run: python tools/verify_pipeline.py --mosquitto /usr/sbin/mosquitto --passwd /usr/bin/mosquitto_passwd
+      - name: Real broker, SQLite and API with a 60 s outage (ephemeral, generated credentials)
+        run: python tools/verify_pipeline.py --mosquitto /usr/sbin/mosquitto --passwd /usr/bin/mosquitto_passwd
+  mutations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[dev]'
+      - name: Each deliberately broken contract must make its tests fail
+        run: |
+          set -o pipefail
+          python tools/contract_mutations.py | tee -a "$GITHUB_STEP_SUMMARY"
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TXORI_BIRDNET_MODEL_DIR: ${{ github.workspace }}/.models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -e '.[dev,birdnet]'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .models
+            ~/.cache/txori-kantua/corpus
+          key: birdnet-${{ hashFiles('deploy/provision/fetch_birdnet.sh', 'src/txori_kantua/audio/corpus.json') }}
+      - name: BirdNET V2.4 FP32 (checksum-pinned, CC BY-NC 4.0, not stored in Git)
+        run: test -d .models/birdnet-v2.4/fp32 || bash deploy/provision/fetch_birdnet.sh --dest .models --only fp32
+      - name: Authorised evaluation corpus (checksum-pinned; tests skip if Wikimedia refuses)
+        continue-on-error: true
+        run: python -m txori_kantua.audio.benchmark fetch
+      - name: Real-model tests (wrapper, corpus reproducibility, location model, packaged filter)
+        run: python -m pytest -m 'model and not hardware' -rs
