@@ -1,0 +1,83 @@
+# Status of the MVP acceptance gates (issue #32).
+#
+# Source of truth read by release/release_gate.py before allowing v1.0.0.
+# A gate can only become "passed" with:
+#   - evidence: at least one link to a report in docs/evidence/ or to an issue/PR
+#   - executed_by and reviewed_by: DIFFERENT GitHub accounts
+#   - date: date of the verification (YYYY-MM-DD)
+# It is edited through a PR, reviewed by someone other than whoever changes it.
+#
+# The gates reproduce docs/acceptance.md. As of 05/12/2026 none is marked passed here.
+
+gates:
+  - id: foundations
+    title: Real inventory, Pi/Grove, sensors, LCD and USB with versions and dated tests
+    issues: [1, 2, 3, 4, 5, 6, 7]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null
+
+  - id: ai-feasibility
+    title: Authorised corpus, p50/p95, RAM/CPU/temperature and decision on BirdNET
+    issues: [8]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null
+
+  - id: pipeline
+    title: Three physical changes traced by event_id from sensor to dashboard, with persistence
+    issues: [14, 19, 21, 23]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null
+
+  - id: contracts
+    title: Valid and invalid examples, units, versions and duplicates, reviewed by the team
+    issues: [10]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null
+
+  - id: interaction
+    title: PIR/touch, ES/EU/EN, expired events and switch-off at 20 +-1 s
+    issues: [5, 6, 22]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null
+
+  - id: reliability
+    title: 60 s broker outage, DB down, missing sensor and two full reboots
+    issues: [26, 29]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null
+
+  - id: privacy
+    title: Audit of disk, persistent memory, payloads and traffic without audio
+    issues: [11]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null
+
+  - id: delivery
+    title: 60 min rehearsal, green CI, installation by another member and reviewed PRs
+    issues: [27, 30, 31]
+    status: pending
+    evidence: []
+    executed_by: null
+    reviewed_by: null
+    date: null

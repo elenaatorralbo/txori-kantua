@@ -9,11 +9,11 @@ Pi**.
 > [docs/evidence](evidence/README.md). The guided installation by a second
 > member has **not** been done; record it with
 > [the template](templates/issue-30-guided-install.md). The systemd units for
-> ingest, API and sensors publisher belong to
-> [#29](https://github.com/elenaatorralbo/txori-kantua/issues/29) and do not
-> exist yet: until then those processes are started by hand as shown below.
-> The inference unit (`deploy/systemd/txori-inference.service`) exists but has
-> not been installed on the Pi.
+> ingest, API, sensor publisher and daily backup are in `deploy/systemd/` and
+> are installed with `install_services.sh`
+> ([#29](https://github.com/elenaatorralbo/txori-kantua/issues/29)). None of
+> them, nor the inference unit, has been installed on the Pi yet, and the
+> two-reboot recovery test is pending.
 
 ## Tested versions
 
@@ -53,15 +53,32 @@ Power off the Pi before touching any Grove cable
 | 4 | Broker with ACL and one credential per service | `sudo deploy/mosquitto/setup_broker.sh` and `sudo deploy/mosquitto/check_broker.sh` ([broker](broker.md)) | No: only an isolated temporary broker was used |
 | 5 | Sensor/LCD station service with bounded recovery | `deploy/provision/install_station.py` ([recovery](raspberry-recovery.md)) | Yes, [12/11](evidence/2026-11-12-recovery/validation.md) |
 | 6 | Health monitor and journal rotation | [health monitoring](health-monitoring.md), installation | Monitor run by hand on the Pi; unit not installed |
-| 7 | Ingest, API, sensors publisher | By hand, see *Running the services*; units pending #29 | Ingest and API only inside the isolated verification |
+| 7 | Ingest, API, daily backup and health monitor; optionally sensor publisher and inference | `sudo deploy/systemd/install_services.sh [--with-sensors] [--with-inference]` (see *Services*) | No: units not installed on the Pi yet |
 | 8 | Grafana, SQLite data source and dashboard | [Grafana provisioning](pipeline-integration.md) | No |
 
-Known inconsistency: step 5 installs the station under `/opt/txori-kantua/src`
-and runs it with the system Python, while steps 1–2 and the health unit use
-`/opt/txori-kantua/venv` and `/opt/txori-kantua/app`. `install_station.py`
-refuses to run when `/opt/txori-kantua` already exists. Until #29 unifies the
-layout, do step 5 first on a clean Pi and check with the owner of #29 before
-running steps 1–2 on top of it.
+Layout ([ADR 0005](adr/0005-deployment.md)): every unit of step 7 runs from
+`/opt/txori-kantua/venv` and `/opt/txori-kantua/app`, like the health unit.
+The legacy station of step 5 still uses `/opt/txori-kantua/src` and the system
+Python, and `install_station.py` refuses to run when `/opt/txori-kantua`
+already exists: on a clean Pi do step 5 first if you want the station, then
+steps 1–2. The station and the sensor publisher read the same I2C bus, so
+they never run together: `--with-sensors` disables the station. Until the LCD
+has a verified backlight adapter (#22), that also means the LCD stays off.
+
+### Services
+
+| Unit | Runs | Installed by default |
+|---|---|---|
+| `txori-ingest.service` | MQTT → SQLite, the only writer | Yes |
+| `txori-api.service` | Read API on `127.0.0.1:8080` | Yes |
+| `txori-backup.timer` | `txori-storage backup` every day at 03:30, 7 copies kept | Yes |
+| `txori-health.service` | Health monitor, also watching ingest and API | Yes |
+| `txori-sensors.service` | BME280 and light publisher; conflicts with the station | `--with-sensors` |
+| `txori-inference.service` | Microphone → BirdNET → MQTT | `--with-inference` |
+
+`--dry-run` shows every command first; `--uninstall` removes these units and
+keeps the data and credentials. After each reboot, without touching anything,
+run `deploy/systemd/check_recovery.sh --wait 300`: it must end in RECOVERED.
 
 ## Configuration
 
@@ -73,6 +90,7 @@ Read from the environment; never written in Git or on a command line.
 | `TXORI_MQTT_HOST`, `TXORI_MQTT_PORT` | every MQTT service | `127.0.0.1`, `1883` | Broker address; the broker listens on loopback only |
 | `TXORI_MQTT_USERNAME`, `TXORI_MQTT_PASSWORD` | every MQTT service | user = service name, no password | Credential of that service, from `/etc/txori-kantua/mqtt/<service>.env` |
 | `TXORI_DATABASE` | ingest, API, `txori-storage` | `/var/lib/txori-kantua/events.sqlite` | Event database. Only ingest writes it |
+| `TXORI_MIN_FREE_BYTES` | ingest | `2147483648` (2 GiB) | Below this free space, environment and health events are not stored ([resilience](resilience.md)) |
 | `TXORI_API_HOST`, `TXORI_API_PORT` | API | `127.0.0.1`, `8080` | Listening address of the read API |
 | `TXORI_LOG_LEVEL` | API | `INFO` | Log level |
 | `TXORI_CONTRACTS_DIR` | every process that validates events | contracts of the checkout | Directory with the MQTT JSON Schemas when running from an installed copy |
@@ -93,7 +111,7 @@ change where the provisioning scripts install things. `TXORI_BROKER_TESTS`,
 | `/var/lib/txori-kantua/events.sqlite` | Events and daily summaries; `backups/` next to it |
 | `/etc/txori-kantua/mqtt/<service>.env` | One MQTT credential per service, `root:txori`, `0640` |
 | `/etc/mosquitto/txori-kantua.acl`, `.passwd`, `conf.d/txori-kantua.conf` | Broker configuration |
-| `/boot/firmware/TXORI_DISABLED` | If present, the station and health units do not start |
+| `/boot/firmware/TXORI_DISABLED` | If present, no Txori unit starts |
 
 ## Running the services
 
@@ -129,6 +147,7 @@ The sensors publisher and the station service share the I2C bus: stop
 | Is the software intact? | `python -m pytest` in the installed copy | No failures; skips only for broker, model or hardware |
 | Is the broker up and closed to anonymous clients? | `sudo deploy/mosquitto/check_broker.sh; echo $?` | `0` (1 not active, 2 credential/delivery, 3 accepts anonymous) |
 | Is the station service running? | `systemctl status txori-kantua --no-pager` | `active (running)` |
+| Are the Txori units running? | `systemctl list-units 'txori-*' --all` | ingest, API and health `active (running)`; backup timer `active (waiting)` |
 | Why did it stop? | `journalctl -u txori-kantua -n 60 --no-pager` | — |
 | Is the API reading the database? | `curl -s http://127.0.0.1:8080/api/v1/health` | `"status":"ok"`; 503 means the database is missing or unreadable |
 | Are events being stored? | `txori-storage stats` | Counts grow between two runs |
@@ -148,7 +167,8 @@ The sensors publisher and the station service share the I2C bus: stop
 
 ## Routine operations
 
-- **Backup:** `txori-storage backup --dir /var/lib/txori-kantua/backups --keep 7`,
+- **Backup:** daily from `txori-backup.timer`, or by hand with
+  `txori-storage backup --dir /var/lib/txori-kantua/backups --keep 7`,
   safe while ingest runs. Backups are on the same card: they do not protect
   against losing it.
 - **Retention:** ingest purges by itself (30 days environment and health, 90
@@ -164,8 +184,9 @@ The sensors publisher and the station service share the I2C bus: stop
 - No step of this guide has been followed end to end by a second person.
 - Dependency versions are not pinned for the Pi; two installations on
   different days can differ.
-- There are no units for ingest, API or publisher, and the inference unit is
-  not installed: nothing restarts them after a reboot (#29).
-- The two installation layouts described above are not reconciled.
+- The units of #29 have not been installed on the Pi and the two-reboot
+  recovery test has not been run.
+- The legacy station keeps its own layout; `--with-sensors` replaces it rather
+  than migrating it, and leaves the LCD off until #22 has a backlight adapter.
 - Physical acceptance of microphone, LCD backlight, PIR and touch is pending;
   see the closure gates in [pipeline integration](pipeline-integration.md).

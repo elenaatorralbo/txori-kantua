@@ -1,0 +1,12 @@
+[Unit]
+Description=Txori Kantua daily database backup
+
+# Persistent=true runs a missed backup at the next boot if the Pi was off.
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15min
+Persistent=true
+Unit=txori-backup.service
+
+[Install]
+WantedBy=timers.target

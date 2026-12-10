@@ -1,16 +1,18 @@
 [Unit]
-Description=Txori Kantua environment publisher (BME280 + light -> MQTT, issue #4)
-After=network-online.target mosquitto.service
-Wants=network-online.target
+Description=Txori Kantua environmental publisher: BME280 + Grove light -> MQTT (#14, #29)
+After=network-online.target time-sync.target mosquitto.service
+Wants=network-online.target time-sync.target mosquitto.service
+# The legacy station (txori -m txori_kantua.station) reads the same sensors:
+# install_services.sh --with-sensors disables it. No Conflicts= here, because
+# with the listen-button drop-in (txori-kantua.service.d/20-listen-button.conf)
+# txori-kantua.service runs listen_station, which only drives the LCD and the
+# button, and must keep running next to this publisher.
 ConditionPathExists=!/boot/firmware/TXORI_DISABLED
-StartLimitIntervalSec=600
+StartLimitIntervalSec=300
 StartLimitBurst=5
 
-# Install (after deploy/provision/install_app.sh and the MQTT credential of the
-# "sensors" user from deploy/mosquitto/setup_broker.sh):
-#   sudo install -m 0644 deploy/systemd/txori-sensors.service /etc/systemd/system/
-#   sudo systemctl daemon-reload && sudo systemctl enable --now txori-sensors.service
-# Events: journalctl -u txori-sensors -o cat
+# Installed only with: deploy/systemd/install_services.sh --with-sensors
+# That option also disables txori-kantua.service and its timer.
 
 [Service]
 Type=simple
@@ -23,29 +25,41 @@ Environment=TXORI_STATION_ID=station-01
 Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.environment.publisher
+# BME280 at 0x76 and light on A0, as recorded in the #4 baseline evidence.
+ExecStart=/opt/txori-kantua/venv/bin/txori-sensors --interval 30 --bus 1 --bme-address 0x76 --light-channel 0
 Restart=on-failure
 RestartSec=30
-TimeoutStopSec=10
+TimeoutStopSec=15
+MemoryHigh=64M
 MemoryMax=96M
-CPUQuota=10%
+MemorySwapMax=0
 TasksMax=8
+Nice=10
 
 LimitCORE=0
+UMask=0027
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
+ProtectKernelLogs=yes
 ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
 RestrictSUIDSGID=yes
+RestrictNamespaces=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 IPAddressDeny=any
 IPAddressAllow=localhost
 DevicePolicy=closed
 DeviceAllow=/dev/i2c-1 rw
+LogRateLimitIntervalSec=30
+LogRateLimitBurst=20
 
 [Install]
 WantedBy=multi-user.target

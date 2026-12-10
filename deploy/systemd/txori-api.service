@@ -1,14 +1,15 @@
 [Unit]
-Description=Txori Kantua read API (SQLite -> JSON, loopback only)
-After=network.target txori-ingest.service
+Description=Txori Kantua read-only REST API on loopback (#20, #29)
+After=network-online.target txori-ingest.service
+Wants=network-online.target
 ConditionPathExists=!/boot/firmware/TXORI_DISABLED
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
-# Install (after deploy/provision/install_app.sh):
-#   sudo install -m 0644 deploy/systemd/txori-api.service /etc/systemd/system/
-#   sudo systemctl daemon-reload && sudo systemctl enable --now txori-api.service
-# Served to the network only through Caddy (deploy/caddy/Caddyfile).
+# Installed by deploy/systemd/install_services.sh (docs/operations.md).
+# No MQTT credential: the API only reads the database.
+# Served to the network only through Caddy (deploy/caddy/Caddyfile), and only
+# the read-only detection and environment routes.
 
 [Service]
 Type=simple
@@ -16,33 +17,48 @@ User=txori
 Group=txori
 WorkingDirectory=/opt/txori-kantua/app
 Environment=TXORI_DATABASE=/var/lib/txori-kantua/events.sqlite
+# Loopback only: the API has no authentication (docs/api.md).
 Environment=TXORI_API_HOST=127.0.0.1
 Environment=TXORI_API_PORT=8080
 Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.api
+ExecStart=/opt/txori-kantua/venv/bin/txori-api
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=10
-MemoryMax=128M
-CPUQuota=50%
+MemoryHigh=150M
+MemoryMax=250M
+MemorySwapMax=0
 TasksMax=16
+Nice=10
 
 LimitCORE=0
+UMask=0027
 NoNewPrivileges=yes
 ProtectSystem=strict
+# The API opens the database read-only (enforced by SQLite), but a WAL reader
+# must be able to update the -shm shared-memory file next to it.
+ReadWritePaths=/var/lib/txori-kantua
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
+ProtectKernelLogs=yes
 ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
 RestrictSUIDSGID=yes
+RestrictNamespaces=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 IPAddressDeny=any
 IPAddressAllow=localhost
-DevicePolicy=closed
+LogRateLimitIntervalSec=30
+LogRateLimitBurst=20
 
 [Install]
 WantedBy=multi-user.target

@@ -1,0 +1,32 @@
+[Unit]
+Description=Txori Kantua daily database backup (#19, #29, ADR 0007)
+After=txori-ingest.service
+ConditionPathExists=!/boot/firmware/TXORI_DISABLED
+
+# Started by txori-backup.timer. By hand: sudo systemctl start txori-backup.service
+# Backups stay on the same card: copy one off the Pi to survive losing it.
+
+[Service]
+Type=oneshot
+User=txori
+Group=txori
+WorkingDirectory=/opt/txori-kantua/app
+Environment=TXORI_DATABASE=/var/lib/txori-kantua/events.sqlite
+ExecStart=/opt/txori-kantua/venv/bin/txori-storage backup --dir /var/lib/txori-kantua/backups --keep 7
+Nice=15
+IOSchedulingClass=idle
+MemoryMax=128M
+LimitCORE=0
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/txori-kantua
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX

@@ -8,12 +8,19 @@ ConditionPathExists=!/boot/firmware/TXORI_DISABLED
 # after the first complete run it only refreshes names, texts and credits.
 # Install:
 #   sudo install -D -m 0644 tools/fetch_species_media.py /usr/local/lib/txori-kantua/fetch_species_media.py
+#   sudo install -d -o txori -g txori -m 0755 /opt/txori-kantua/web/species
+#   sudo chown -R txori:txori /opt/txori-kantua/web/species
 #   sudo install -m 0644 deploy/systemd/txori-species-media.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now txori-species-media.service
 # Progress: journalctl -u txori-species-media -o cat
 
 [Service]
 Type=oneshot
+# Not root: it only downloads public files into the web folder.
+User=txori
+Group=txori
+# Caddy (user caddy) serves the files: keep them world-readable.
+UMask=0022
 ExecStart=/usr/bin/python3 -I /usr/local/lib/txori-kantua/fetch_species_media.py \
     --out /opt/txori-kantua/web/species \
     --names /opt/txori-kantua/app/src/txori_kantua/species_names.json
@@ -25,6 +32,16 @@ ProtectSystem=strict
 ReadWritePaths=/opt/txori-kantua/web/species
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+# Needs the Internet (Wikipedia, Wikidata, Commons), and nothing else.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LimitCORE=0
 
 [Install]
 WantedBy=multi-user.target

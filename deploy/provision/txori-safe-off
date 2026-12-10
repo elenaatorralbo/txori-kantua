@@ -8,4 +8,8 @@ fi
 touch /boot/firmware/TXORI_DISABLED
 systemctl disable --now txori-kantua.timer
 systemctl stop txori-kantua.service
+# Units installed by deploy/systemd/install_services.sh (#29). The kill switch
+# file above keeps them stopped across reboots (ConditionPathExists).
+systemctl stop txori-backup.timer txori-sensors.service txori-inference.service \
+    txori-api.service txori-ingest.service txori-health.service 2>/dev/null || true
 echo 'Txori disabled across reboots. SSH remains independent.'
