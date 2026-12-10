@@ -234,12 +234,12 @@ any of these fields is rejected at start-up instead of weakening the filter:
 
 | Field | Value | Rationale |
 |---|---|---|
-| `threshold` | 0.5 | See the sweep below. Stored with its written `threshold_rationale` |
+| `threshold` | 0.6 | Raised from 0.5 by the quality evaluation of #25 ([recognition-quality.md](recognition-quality.md)): the lowest threshold meeting the criterion of ADR 0008. Stored with its written `threshold_rationale` |
 | `species_thresholds` | none | A per-species threshold needs evidence about that species from the station, which does not exist yet. Each entry must carry its own `rationale`, otherwise the file does not load. #25 is where such evidence comes from |
 | `candidate_floor` | 0.1 | BirdNET-Analyzer's default minimum score; below it a class is not even a candidate. The filter cannot have a threshold under it |
 | `seasons.bizkaia` | 160–187 species per month | BirdNET V2.4's own location/season model (`meta-model.tflite`, trained on eBird), cut-off 0.03 as in BirdNET-Analyzer, for the 0.5° cell centred on 43.5 N, 3.0 W. A month allows a species if any of its four BirdNET weeks does |
 | `location` | cell centre and grid size only | Privacy: the coordinates are rounded to the cell **before** the model sees them. The station's position is not in the file, the repository or any event |
-| `revision` | `bizkaia-2026-11-30` | Goes into the logs and reports, so every decision can be traced to the configuration that made it |
+| `revision` | `bizkaia-2026-12-10` | Goes into the logs and reports, so every decision can be traced to the configuration that made it |
 
 To regenerate it, or to make one for another area, from the models installed
 by `fetch_birdnet.sh`:
@@ -289,6 +289,11 @@ Five recordings are far too few to measure precision. "Other species" in a
 single-species recording are not necessarily wrong, because birds sing
 together. The threshold is re-measured in #25 with labelled windows from
 the station.
+
+**Update (10/12/2026, #25):** this sweep chose 0.5 on five recordings. The labelled
+corpus of #25 (17 recordings, 221 bird and 70 negative windows) showed generated
+white noise producing false alarms at 0.51–0.57, so the threshold is now 0.6.
+See [recognition-quality.md](recognition-quality.md).
 
 Controlled cases, each a deterministic test:
 
