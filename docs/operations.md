@@ -73,6 +73,7 @@ Read from the environment; never written in Git or on a command line.
 | `TXORI_MQTT_HOST`, `TXORI_MQTT_PORT` | every MQTT service | `127.0.0.1`, `1883` | Broker address; the broker listens on loopback only |
 | `TXORI_MQTT_USERNAME`, `TXORI_MQTT_PASSWORD` | every MQTT service | user = service name, no password | Credential of that service, from `/etc/txori-kantua/mqtt/<service>.env` |
 | `TXORI_DATABASE` | ingest, API, `txori-storage` | `/var/lib/txori-kantua/events.sqlite` | Event database. Only ingest writes it |
+| `TXORI_MIN_FREE_BYTES` | ingest | `2147483648` (2 GiB) | Below this free space, environment and health events are not stored ([resilience](resilience.md)) |
 | `TXORI_API_HOST`, `TXORI_API_PORT` | API | `127.0.0.1`, `8080` | Listening address of the read API |
 | `TXORI_LOG_LEVEL` | API | `INFO` | Log level |
 | `TXORI_CONTRACTS_DIR` | every process that validates events | contracts of the checkout | Directory with the MQTT JSON Schemas when running from an installed copy |
