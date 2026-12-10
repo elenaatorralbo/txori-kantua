@@ -17,6 +17,7 @@ until the evidence issue replaces them with real measurements on the Pi 5.
 | [005 — Deployment](adr/0005-deployment.md) | Every station process as a systemd unit from the venv layout; no containers on the Pi | Proposed | Javier | USB and Grove access, and recovery after two reboots ([#29](https://github.com/elenaatorralbo/txori-kantua/issues/29)) |
 | [006 — Privacy](adr/0006-transient-audio.md) | Only transient audio in RAM (bounded buffer, zram-only swap, no dumps); persist minimal metadata | Proposed | David | Audit run on the Pi: control, swap/dumps, files, payloads and traffic ([#11](https://github.com/elenaatorralbo/txori-kantua/issues/11)) |
 | [007 — Retention](adr/0007-retention.md) | 30 days of environment and health, 90 of detections, aggregates for the course; resource budget per service | Proposed | Javier | Purge, backup and restore verified; sustained resource measurement ([#19](https://github.com/elenaatorralbo/txori-kantua/issues/19), [#24](https://github.com/elenaatorralbo/txori-kantua/issues/24)) |
+| [008 — Recognition quality](adr/0008-recognition-quality.md) | Use a threshold/filter only if, on the labelled corpus, false alarms ≤ 2 %, precision ≥ 80 % and ≥ 80 % of recordings found; today 0.6 | Proposed | David | Team agreement; listening review of three detections; station noise measured on the Pi ([#25](https://github.com/elenaatorralbo/txori-kantua/issues/25)) |
 
 ADRs marked "not yet written" have no file: their owner creates them in the
 indicated issue, with their own measurements. Empty templates are not added

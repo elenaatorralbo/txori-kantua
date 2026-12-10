@@ -28,6 +28,7 @@ with real measurements on the Raspberry Pi 5.
 | [0005](0005-deployment.md) | Every station process as a systemd unit, no containers on the Pi | Proposed | Javier | [#29](https://github.com/elenaatorralbo/txori-kantua/issues/29) |
 | [0006](0006-transient-audio.md) | Keep audio transient and in RAM only | Proposed | David | [#11](https://github.com/elenaatorralbo/txori-kantua/issues/11) |
 | [0007](0007-retention.md) | Retention and resource budget | Proposed | Javier | [#19](https://github.com/elenaatorralbo/txori-kantua/issues/19), [#28](https://github.com/elenaatorralbo/txori-kantua/issues/28) |
+| [0008](0008-recognition-quality.md) | Accept detections only at a measured quality level | Proposed | David | [#25](https://github.com/elenaatorralbo/txori-kantua/issues/25) |
 
 ADRs marked "Not yet written" have no file yet: they are created in the
 indicated issue, by their owner and with their measurements. Empty templates
