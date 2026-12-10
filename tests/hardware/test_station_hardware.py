@@ -53,8 +53,19 @@ def _bus():
 
 
 def _answers(bus, address):
+    """True if a device acknowledges its address, like i2cdetect.
+
+    A read is tried first. The Grove LCD text controller (JHD1802 at 0x3e) is
+    write-only and NACKs reads (errno 121, seen on the Pi on 10/12/2026), so a
+    zero-length write ("quick write") is tried next.
+    """
     try:
         bus.read_byte(address)
+        return True
+    except OSError:
+        pass
+    try:
+        bus.write_quick(address)
         return True
     except OSError:
         return False
