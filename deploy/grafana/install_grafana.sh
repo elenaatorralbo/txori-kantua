@@ -106,10 +106,12 @@ if [ -z "$id" ]; then
         | sed -n 's/.*"id":\([0-9]*\).*/\1/p')"
   [ -n "$id" ] || die "could not create user $DEMO_USER"
   log "user $DEMO_USER created"
+elif curl -fs -u "$DEMO_USER:$DEMO_PASSWORD" "$URL/api/user" >/dev/null; then
+  log "user $DEMO_USER already exists with the documented password"
 else
   curl -fs -u "$ADMIN" -H 'Content-Type: application/json' -X PUT "$URL/api/admin/users/$id/password" \
-    -d "{\"password\":\"$DEMO_PASSWORD\"}" >/dev/null
-  log "user $DEMO_USER already exists; password reset to the documented one"
+    -d "{\"password\":\"$DEMO_PASSWORD\"}" >/dev/null || die "could not reset the password of $DEMO_USER"
+  log "user $DEMO_USER already existed; password reset to the documented one"
 fi
 curl -fs -u "$ADMIN" -H 'Content-Type: application/json' -X PATCH "$URL/api/org/users/$id" \
   -d '{"role":"Viewer"}' >/dev/null || true
