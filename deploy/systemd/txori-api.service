@@ -1,0 +1,61 @@
+[Unit]
+Description=Txori Kantua read-only REST API on loopback (#20, #29)
+After=network-online.target txori-ingest.service
+Wants=network-online.target
+ConditionPathExists=!/boot/firmware/TXORI_DISABLED
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# Installed by deploy/systemd/install_services.sh (docs/operations.md).
+# No MQTT credential: the API only reads the database.
+
+[Service]
+Type=simple
+User=txori
+Group=txori
+WorkingDirectory=/opt/txori-kantua/app
+Environment=TXORI_DATABASE=/var/lib/txori-kantua/events.sqlite
+# Loopback only: the API has no authentication (docs/api.md).
+Environment=TXORI_API_HOST=127.0.0.1
+Environment=TXORI_API_PORT=8080
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/txori-kantua/venv/bin/txori-api
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=10
+MemoryHigh=150M
+MemoryMax=250M
+MemorySwapMax=0
+TasksMax=16
+Nice=10
+
+LimitCORE=0
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+# The API opens the database read-only (enforced by SQLite), but a WAL reader
+# must be able to update the -shm shared-memory file next to it.
+ReadWritePaths=/var/lib/txori-kantua
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+LogRateLimitIntervalSec=30
+LogRateLimitBurst=20
+
+[Install]
+WantedBy=multi-user.target

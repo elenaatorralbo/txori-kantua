@@ -1,0 +1,63 @@
+[Unit]
+Description=Txori Kantua environmental publisher: BME280 + Grove light -> MQTT (#14, #29)
+After=network-online.target time-sync.target mosquitto.service
+Wants=network-online.target time-sync.target mosquitto.service
+# The legacy station service reads the same I2C bus (docs/operations.md):
+# both must never run at the same time.
+Conflicts=txori-kantua.service
+ConditionPathExists=!/boot/firmware/TXORI_DISABLED
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# Installed only with: deploy/systemd/install_services.sh --with-sensors
+# That option also disables txori-kantua.service and its timer.
+
+[Service]
+Type=simple
+User=txori
+Group=txori
+SupplementaryGroups=i2c
+WorkingDirectory=/opt/txori-kantua/app
+EnvironmentFile=/etc/txori-kantua/mqtt/sensors.env
+Environment=TXORI_STATION_ID=station-01
+Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+# BME280 at 0x76 and light on A0, as recorded in the #4 baseline evidence.
+ExecStart=/opt/txori-kantua/venv/bin/txori-sensors --interval 30 --bus 1 --bme-address 0x76 --light-channel 0
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=15
+MemoryHigh=64M
+MemoryMax=96M
+MemorySwapMax=0
+TasksMax=8
+Nice=10
+
+LimitCORE=0
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+DevicePolicy=closed
+DeviceAllow=/dev/i2c-1 rw
+LogRateLimitIntervalSec=30
+LogRateLimitBurst=20
+
+[Install]
+WantedBy=multi-user.target

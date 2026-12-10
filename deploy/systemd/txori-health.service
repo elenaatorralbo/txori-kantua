@@ -31,7 +31,8 @@ Environment=TXORI_STATION_ID=station-01
 EnvironmentFile=-/etc/txori-kantua/mqtt/monitor.env
 ExecStart=/opt/txori-kantua/venv/bin/python -m txori_kantua.health.monitor --interval 30 --mqtt \
     --disk-path /var/lib/txori-kantua \
-    --service station=txori-kantua.service --service broker=mosquitto.service
+    --service station=txori-kantua.service --service broker=mosquitto.service \
+    --service ingest=txori-ingest.service --service api=txori-api.service
 Restart=on-failure
 RestartSec=30
 TimeoutStopSec=10

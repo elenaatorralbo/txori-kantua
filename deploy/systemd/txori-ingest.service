@@ -1,0 +1,67 @@
+[Unit]
+Description=Txori Kantua ingest: MQTT events -> SQLite, single writer (#19, #29)
+# Without a synchronised clock ingest would stamp received_at with the old boot
+# time of a Pi without RTC. time-sync.target only waits if
+# systemd-time-wait-sync.service is enabled (install_services.sh does it).
+After=network-online.target time-sync.target mosquitto.service
+Wants=network-online.target time-sync.target
+# Wants, not Requires: ingest survives the broker going down and reconnects.
+Wants=mosquitto.service
+ConditionPathExists=!/boot/firmware/TXORI_DISABLED
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# Installed by deploy/systemd/install_services.sh (docs/operations.md).
+
+[Service]
+Type=simple
+User=txori
+Group=txori
+WorkingDirectory=/opt/txori-kantua/app
+EnvironmentFile=/etc/txori-kantua/mqtt/ingest.env
+# Must match the other services (docs/broker.md).
+Environment=TXORI_STATION_ID=station-01
+Environment=TXORI_DATABASE=/var/lib/txori-kantua/events.sqlite
+Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/txori-kantua/venv/bin/txori-ingest
+Restart=on-failure
+RestartSec=10
+# Gives the worker time to commit the current event before it is killed.
+TimeoutStopSec=15
+# ADR 0007 budget: 150 MB target, hard cap with margin.
+MemoryHigh=150M
+MemoryMax=250M
+MemorySwapMax=0
+TasksMax=16
+Nice=5
+
+LimitCORE=0
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Only ingest writes the database (ADR 0003).
+ReadWritePaths=/var/lib/txori-kantua
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+LogRateLimitIntervalSec=30
+LogRateLimitBurst=20
+
+[Install]
+WantedBy=multi-user.target
