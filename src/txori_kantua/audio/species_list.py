@@ -43,10 +43,11 @@ WEEKS_PER_MONTH = 4
 DEFAULT_GRID = 0.5
 
 DEFAULT_THRESHOLD_RATIONALE = (
-    "0.5: on the authorised five-recording corpus (71 windows) with this allowlist it keeps 40 "
-    "windows with the recording's own species (41 at 0.3, 36 at 0.7) and lets 1 other-species "
-    "event through (2 at 0.3, 1 at 0.7); see the sweep in docs/audio-pipeline.md (#17). "
-    "A score is not a probability. To be re-measured in #25 with labelled windows from the station."
+    "0.6: lowest threshold that meets the quality criterion of ADR 0008 on the labelled corpus "
+    "of #25 (221 bird windows of 16 species, 70 negative windows): precision 97.5 % (116/119), "
+    "0/70 false alarms on negatives, 15/17 recordings found; at 0.5 generated white noise gave "
+    "3/70 false alarms (Dryobates minor, 0.51-0.57). See docs/recognition-quality.md. A score i"
+    "s not a probability. Re-measure with the station's microphone noise on the Pi."
 )
 
 
@@ -102,7 +103,7 @@ def monthly_allowlists(meta: MetaModel, labels: Sequence[Any], lat: float, lon: 
 
 
 def build_config(meta: MetaModel, labels: Sequence[Any], *, region: str, lat: float, lon: float,
-                 grid: float = DEFAULT_GRID, threshold: float = 0.5,
+                 grid: float = DEFAULT_GRID, threshold: float = 0.6,
                  threshold_rationale: str = DEFAULT_THRESHOLD_RATIONALE,
                  occurrence_threshold: float = OCCURRENCE_THRESHOLD, candidate_floor: float = 0.1,
                  meta_sha256: str | None = None, today: date | None = None) -> dict[str, Any]:
@@ -151,7 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lat", type=float, required=True)
     p.add_argument("--lon", type=float, required=True)
     p.add_argument("--grid", type=float, default=DEFAULT_GRID, help="cell size in degrees")
-    p.add_argument("--threshold", type=float, default=0.5, help="global confidence threshold")
+    p.add_argument("--threshold", type=float, default=0.6, help="global confidence threshold (#25)")
     p.add_argument("--threshold-rationale", default=DEFAULT_THRESHOLD_RATIONALE)
     p.add_argument("--occurrence-threshold", type=float, default=OCCURRENCE_THRESHOLD)
     return p

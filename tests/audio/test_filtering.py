@@ -90,7 +90,7 @@ def test_invalid_thresholds_are_rejected(kwargs):
 def test_packaged_configuration_loads_with_twelve_months_and_rationale():
     f = load_filter_config()
     data = config_data()
-    assert f.revision == data['revision'] and f.region == 'bizkaia' and f.threshold == 0.5
+    assert f.revision == data['revision'] and f.region == 'bizkaia' and f.threshold == 0.6
     assert f.candidate_floor == 0.1 and f.species_thresholds == {}
     assert 'corpus' in data['threshold_rationale'] and '#25' in data['threshold_rationale']
     assert sorted(data['seasons']['bizkaia'], key=int) == [str(m) for m in range(1, 13)]
@@ -117,7 +117,7 @@ def test_packaged_configuration_stores_only_a_coarse_cell():
 
     walk(data)
     # Version, thresholds, grid, weeks per month and the cell: no finer position anywhere.
-    assert numbers <= {1, 4, 0.5, 0.1, 0.03, lat, lon}
+    assert numbers <= {1, 4, 0.5, 0.6, 0.1, 0.03, lat, lon}
 
 
 def test_corpus_species_are_allowed_all_year_in_bizkaia():
