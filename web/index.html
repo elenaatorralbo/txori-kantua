@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Txori Kantua</title>
+  <meta name="description" content="Txori Kantua: qué pájaros escucha la estación en directo · Zer txori entzuten dituen estazioak zuzenean · Which birds the station hears, live.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232f6b4f'/%3E%3Cpath d='M18 38c4-10 14-16 24-14l6-4-2 7c3 3 3 8 0 11-6 6-20 6-28 0z' fill='%23f4e9d8'/%3E%3Ccircle cx='42' cy='29' r='2' fill='%232f6b4f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M18 38c4-10 14-16 24-14l6-4-2 7c3 3 3 8 0 11-6 6-20 6-28 0z"/><circle cx="42" cy="29" r="2"/></svg>
+      <div>
+        <h1>Txori Kantua</h1>
+        <p class="tagline" data-i18n="tagline"></p>
+      </div>
+    </div>
+    <div class="status">
+      <span id="live" class="pill live off"><span class="dot"></span><span id="live-text"></span></span>
+      <span id="weather" class="pill weather" hidden></span>
+      <nav class="langs" aria-label="Language">
+        <button type="button" data-lang="es" lang="es">ES</button>
+        <button type="button" data-lang="eu" lang="eu">EU</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-live="polite">
+      <h2 class="section-title" data-i18n="latestTitle"></h2>
+      <article id="latest" class="latest empty">
+        <div class="photo"><img id="latest-img" alt=""><span class="placeholder" aria-hidden="true">🪶</span></div>
+        <div class="info">
+          <span id="latest-badge" class="badge" hidden data-i18n="new"></span>
+          <h3 id="latest-name"></h3>
+          <p id="latest-sci" class="sci"></p>
+          <p id="latest-meta" class="meta"></p>
+          <p id="latest-text" class="text"></p>
+          <p id="latest-credit" class="credit"></p>
+        </div>
+      </article>
+    </section>
+
+    <section class="today">
+      <div class="today-head">
+        <h2 class="section-title" data-i18n="todayTitle"></h2>
+        <p id="today-summary" class="summary"></p>
+      </div>
+      <div id="species" class="grid"></div>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <ul class="steps">
+      <li><span aria-hidden="true">🎙️</span> <span data-i18n="step1"></span></li>
+      <li><span aria-hidden="true">🧠</span> <span data-i18n="step2"></span></li>
+      <li><span aria-hidden="true">📡</span> <span data-i18n="step3"></span></li>
+      <li class="privacy"><span aria-hidden="true">🔒</span> <span data-i18n="privacy"></span></li>
+    </ul>
+    <p class="credits" data-i18n-html="credits"></p>
+  </footer>
+
+  <template id="card">
+    <article class="card">
+      <div class="card-photo"><img alt="" loading="lazy"><span class="placeholder" aria-hidden="true">🪶</span></div>
+      <div class="card-body">
+        <h3 class="card-name"></h3>
+        <p class="card-sci sci"></p>
+        <p class="card-meta"></p>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -95,7 +95,12 @@ fi
 
 # --- legacy station -----------------------------------------------------------------
 HEALTH_DROPIN="$UNIT_DIR/txori-health.service.d/50-txori-sensors.conf"
-if [ "$WITH_SENSORS" -eq 1 ]; then
+LISTEN_DROPIN="$UNIT_DIR/txori-kantua.service.d/20-listen-button.conf"
+if [ "$WITH_SENSORS" -eq 1 ] && [ -f "$LISTEN_DROPIN" ]; then
+  # txori-kantua.service runs listen_station (LCD + button), which does not read
+  # the sensors: keep it, and the base health unit already watches all services.
+  log "listen-button station installed ($LISTEN_DROPIN): keeping txori-kantua.service"
+elif [ "$WITH_SENSORS" -eq 1 ]; then
   log "disabling the legacy station: it shares the I2C bus with the sensor publisher"
   run systemctl disable --now txori-kantua.timer 2>/dev/null || true
   run systemctl stop txori-kantua.service 2>/dev/null || true

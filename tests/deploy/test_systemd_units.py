@@ -123,9 +123,21 @@ def test_api_has_no_mqtt_credential_and_listens_on_loopback():
 
 
 def test_sensor_publisher_never_runs_with_the_legacy_station():
+    # No static Conflicts=: with the listen-button drop-in txori-kantua.service
+    # runs listen_station (LCD + button only) next to the publisher. The
+    # installer disables the legacy station only when that drop-in is absent.
     unit = parse('txori-sensors.service')
-    assert one(unit, 'Unit', 'Conflicts') == 'txori-kantua.service'
+    assert 'Conflicts' not in unit['Unit']
     assert one(unit, 'Service', 'DeviceAllow') == '/dev/i2c-1 rw'
+    assert 'LISTEN_DROPIN="$UNIT_DIR/txori-kantua.service.d/20-listen-button.conf"' in INSTALLER
+    legacy = INSTALLER.split('elif [ "$WITH_SENSORS" -eq 1 ]; then', 1)[1].split('\nfi\n', 1)[0]
+    assert 'systemctl disable --now txori-kantua.timer' in legacy
+
+
+def test_listen_station_drop_in_runs_the_listen_station():
+    text = (UNITS / 'txori-kantua.service.d' / '20-listen-button.conf').read_text(encoding='utf-8')
+    assert '-m txori_kantua.listen_station' in text
+    assert 'txori_kantua.station ' not in text.replace('listen_station', '')
 
 
 def test_database_path_is_the_same_everywhere():

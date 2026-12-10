@@ -2,9 +2,11 @@
 Description=Txori Kantua environmental publisher: BME280 + Grove light -> MQTT (#14, #29)
 After=network-online.target time-sync.target mosquitto.service
 Wants=network-online.target time-sync.target mosquitto.service
-# The legacy station service reads the same I2C bus (docs/operations.md):
-# both must never run at the same time.
-Conflicts=txori-kantua.service
+# The legacy station (txori -m txori_kantua.station) reads the same sensors:
+# install_services.sh --with-sensors disables it. No Conflicts= here, because
+# with the listen-button drop-in (txori-kantua.service.d/20-listen-button.conf)
+# txori-kantua.service runs listen_station, which only drives the LCD and the
+# button, and must keep running next to this publisher.
 ConditionPathExists=!/boot/firmware/TXORI_DISABLED
 StartLimitIntervalSec=300
 StartLimitBurst=5

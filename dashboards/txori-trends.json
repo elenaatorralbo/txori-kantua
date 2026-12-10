@@ -10,7 +10,7 @@
   "editable": false,
   "graphTooltip": 1,
   "timezone": "Europe/Madrid",
-  "refresh": "30s",
+  "refresh": "10s",
   "time": {
     "from": "now-6h",
     "to": "now"

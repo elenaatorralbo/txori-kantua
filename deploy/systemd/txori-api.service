@@ -8,6 +8,8 @@ StartLimitBurst=5
 
 # Installed by deploy/systemd/install_services.sh (docs/operations.md).
 # No MQTT credential: the API only reads the database.
+# Served to the network only through Caddy (deploy/caddy/Caddyfile), and only
+# the read-only detection and environment routes.
 
 [Service]
 Type=simple
@@ -18,6 +20,7 @@ Environment=TXORI_DATABASE=/var/lib/txori-kantua/events.sqlite
 # Loopback only: the API has no authentication (docs/api.md).
 Environment=TXORI_API_HOST=127.0.0.1
 Environment=TXORI_API_PORT=8080
+Environment=TXORI_CONTRACTS_DIR=/opt/txori-kantua/app/contracts/mqtt
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/opt/txori-kantua/venv/bin/txori-api

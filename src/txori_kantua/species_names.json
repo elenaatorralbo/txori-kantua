@@ -1,0 +1,887 @@
+{
+ "Accipiter gentilis": {
+  "en": "Eurasian Goshawk",
+  "es": "Azor Común"
+ },
+ "Accipiter nisus": {
+  "en": "Eurasian Sparrowhawk",
+  "es": "Gavilán Común"
+ },
+ "Acrocephalus arundinaceus": {
+  "en": "Great Reed Warbler",
+  "es": "Carricero Tordal"
+ },
+ "Acrocephalus scirpaceus": {
+  "en": "Common Reed Warbler",
+  "es": "Carricero Común"
+ },
+ "Actitis hypoleucos": {
+  "en": "Common Sandpiper",
+  "es": "Andarríos Chico"
+ },
+ "Aegithalos caudatus": {
+  "en": "Long-tailed Tit",
+  "es": "Mito Común"
+ },
+ "Alauda arvensis": {
+  "en": "Eurasian Skylark",
+  "es": "Alondra Común"
+ },
+ "Alca torda": {
+  "en": "Razorbill",
+  "es": "Alca Común"
+ },
+ "Alcedo atthis": {
+  "en": "Common Kingfisher",
+  "es": "Martín Pescador Común"
+ },
+ "Alectoris rufa": {
+  "en": "Red-legged Partridge",
+  "es": "Perdiz Roja"
+ },
+ "Anas acuta": {
+  "en": "Northern Pintail",
+  "es": "Ánade Rabudo"
+ },
+ "Anas crecca": {
+  "en": "Eurasian/Green-winged Teal",
+  "es": "Cerceta Común"
+ },
+ "Anas platyrhynchos": {
+  "en": "Mallard",
+  "es": "Ánade Azulón"
+ },
+ "Anser anser": {
+  "en": "Greylag Goose",
+  "es": "Ánsar Común"
+ },
+ "Anthus campestris": {
+  "en": "Tawny Pipit",
+  "es": "Bisbita Campestre"
+ },
+ "Anthus petrosus": {
+  "en": "Rock Pipit",
+  "es": "Bisbita Costero"
+ },
+ "Anthus pratensis": {
+  "en": "Meadow Pipit",
+  "es": "Bisbita Pratense"
+ },
+ "Anthus spinoletta": {
+  "en": "Water Pipit",
+  "es": "Bisbita Alpino"
+ },
+ "Anthus trivialis": {
+  "en": "Tree Pipit",
+  "es": "Bisbita Arbóreo"
+ },
+ "Apus apus": {
+  "en": "Common Swift",
+  "es": "Vencejo Común"
+ },
+ "Apus melba": {
+  "en": "Alpine Swift",
+  "es": "Vencejo Real"
+ },
+ "Aquila chrysaetos": {
+  "en": "Golden Eagle",
+  "es": "Águila Real"
+ },
+ "Ardea alba": {
+  "en": "Great White Egret",
+  "es": "Garceta Grande"
+ },
+ "Ardea cinerea": {
+  "en": "Grey Heron",
+  "es": "Garza Real"
+ },
+ "Ardea purpurea": {
+  "en": "Purple Heron",
+  "es": "Garza Imperial"
+ },
+ "Arenaria interpres": {
+  "en": "Ruddy Turnstone",
+  "es": "Vuelvepiedras Común"
+ },
+ "Athene noctua": {
+  "en": "Little Owl",
+  "es": "Mochuelo Europeo"
+ },
+ "Aythya ferina": {
+  "en": "Common Pochard",
+  "es": "Porrón Europeo"
+ },
+ "Aythya fuligula": {
+  "en": "Tufted Duck",
+  "es": "Porrón Moñudo"
+ },
+ "Aythya marila": {
+  "en": "Greater Scaup",
+  "es": "Porrón Bastardo"
+ },
+ "Branta bernicla": {
+  "en": "Brent Goose",
+  "es": "Barnacla Carinegra"
+ },
+ "Bubulcus ibis": {
+  "en": "Western Cattle Egret",
+  "es": "Garcilla Bueyera"
+ },
+ "Burhinus oedicnemus": {
+  "en": "Stone-curlew",
+  "es": "Alcaraván Común"
+ },
+ "Buteo buteo": {
+  "en": "Common Buzzard",
+  "es": "Busardo Ratonero"
+ },
+ "Calandrella brachydactyla": {
+  "en": "Greater Short-toed Lark",
+  "es": "Terrera Común"
+ },
+ "Calidris alba": {
+  "en": "Sanderling",
+  "es": "Correlimos Tridáctilo"
+ },
+ "Calidris alpina": {
+  "en": "Dunlin",
+  "es": "Correlimos Común"
+ },
+ "Calidris canutus": {
+  "en": "Red Knot",
+  "es": "Correlimos Gordo"
+ },
+ "Calidris ferruginea": {
+  "en": "Curlew Sandpiper",
+  "es": "Correlimos Zarapitín"
+ },
+ "Calidris minuta": {
+  "en": "Little Stint",
+  "es": "Correlimos Menudo"
+ },
+ "Calidris pugnax": {
+  "en": "Ruff",
+  "es": "Combatiente"
+ },
+ "Calonectris diomedea": {
+  "en": "Cory's Shearwater",
+  "es": "Pardela Cenicienta"
+ },
+ "Carduelis carduelis": {
+  "en": "European Goldfinch",
+  "es": "Jilguero Europeo"
+ },
+ "Carduelis citrinella": {
+  "en": "Citril Finch",
+  "es": "Verderón Serrano"
+ },
+ "Cecropis daurica": {
+  "en": "Red-rumped Swallow",
+  "es": "Golondrina Dáurica"
+ },
+ "Certhia brachydactyla": {
+  "en": "Short-toed Treecreeper",
+  "es": "Agateador Europeo"
+ },
+ "Cettia cetti": {
+  "en": "Cetti's Warbler",
+  "es": "Cetia Ruiseñor"
+ },
+ "Charadrius alexandrinus": {
+  "en": "Kentish Plover",
+  "es": "Chorlitejo Patinegro"
+ },
+ "Charadrius dubius": {
+  "en": "Little Ringed Plover",
+  "es": "Chorlitejo Chico"
+ },
+ "Charadrius hiaticula": {
+  "en": "Common Ringed Plover",
+  "es": "Chorlitejo Grande"
+ },
+ "Chlidonias hybrida": {
+  "en": "Whiskered Tern",
+  "es": "Fumarel Cariblanco"
+ },
+ "Chloris chloris": {
+  "en": "European Greenfinch",
+  "es": "Verderón Común"
+ },
+ "Chroicocephalus ridibundus": {
+  "en": "Black-headed Gull",
+  "es": "Gaviota Reidora"
+ },
+ "Ciconia ciconia": {
+  "en": "White Stork",
+  "es": "Cigüeña Blanca"
+ },
+ "Ciconia nigra": {
+  "en": "Black Stork",
+  "es": "Cigüeña Negra"
+ },
+ "Cinclus cinclus": {
+  "en": "White-throated Dipper",
+  "es": "Mirlo Acuático Europeo"
+ },
+ "Circaetus gallicus": {
+  "en": "Short-toed Eagle",
+  "es": "Culebrera Europea"
+ },
+ "Circus aeruginosus": {
+  "en": "Western Marsh Harrier",
+  "es": "Aguilucho Lagunero Occidental"
+ },
+ "Circus cyaneus": {
+  "en": "Hen Harrier",
+  "es": "Aguilucho Pálido"
+ },
+ "Circus pygargus": {
+  "en": "Montagu's Harrier",
+  "es": "Aguilucho Cenizo"
+ },
+ "Cisticola juncidis": {
+  "en": "Zitting Cisticola",
+  "es": "Cistícola Buitrón"
+ },
+ "Coccothraustes coccothraustes": {
+  "en": "Hawfinch",
+  "es": "Picogordo Común"
+ },
+ "Columba livia": {
+  "en": "Rock Dove",
+  "es": "Paloma Bravía"
+ },
+ "Columba oenas": {
+  "en": "Stock Dove",
+  "es": "Paloma Zurita"
+ },
+ "Columba palumbus": {
+  "en": "Common Woodpigeon",
+  "es": "Paloma Torcaz"
+ },
+ "Corvus corax": {
+  "en": "Common Raven",
+  "es": "Cuervo Grande"
+ },
+ "Corvus corone": {
+  "en": "Carrion Crow",
+  "es": "Corneja Negra"
+ },
+ "Corvus monedula": {
+  "en": "Eurasian Jackdaw",
+  "es": "Grajilla Occidental"
+ },
+ "Coturnix coturnix": {
+  "en": "Common Quail",
+  "es": "Codorniz Común"
+ },
+ "Cuculus canorus": {
+  "en": "Common Cuckoo",
+  "es": "Cuco Común"
+ },
+ "Curruca communis": {
+  "en": "Common Whitethroat",
+  "es": "Curruca Zarcera"
+ },
+ "Curruca hortensis": {
+  "en": "Western Orphean Warbler",
+  "es": "Curruca Mirlona Occidental"
+ },
+ "Curruca iberiae": {
+  "en": "Western Subalpine Warbler",
+  "es": "Curruca Carrasqueña Occidental"
+ },
+ "Curruca melanocephala": {
+  "en": "Sardinian Warbler",
+  "es": "Curruca Cabecinegra"
+ },
+ "Curruca undata": {
+  "en": "Dartford Warbler",
+  "es": "Curruca Rabilarga"
+ },
+ "Cyanistes caeruleus": {
+  "en": "Eurasian Blue Tit",
+  "es": "Herrerillo Común"
+ },
+ "Cygnus olor": {
+  "en": "Mute Swan",
+  "es": "Cisne Vulgar"
+ },
+ "Delichon urbicum": {
+  "en": "Western House Martin",
+  "es": "Avión Común"
+ },
+ "Dendrocopos major": {
+  "en": "Great Spotted Woodpecker",
+  "es": "Pico Picapinos"
+ },
+ "Dryobates minor": {
+  "en": "Lesser Spotted Woodpecker",
+  "es": "Pico Menor"
+ },
+ "Dryocopus martius": {
+  "en": "Black Woodpecker",
+  "es": "Picamaderos Negro"
+ },
+ "Egretta garzetta": {
+  "en": "Little Egret",
+  "es": "Garceta Común"
+ },
+ "Elanus caeruleus": {
+  "en": "Black-winged Kite",
+  "es": "Elanio Común"
+ },
+ "Emberiza calandra": {
+  "en": "Corn Bunting",
+  "es": "Escribano Triguero"
+ },
+ "Emberiza cia": {
+  "en": "Rock Bunting",
+  "es": "Escribano Montesino"
+ },
+ "Emberiza cirlus": {
+  "en": "Cirl Bunting",
+  "es": "Escribano Soteño"
+ },
+ "Emberiza citrinella": {
+  "en": "Yellowhammer",
+  "es": "Escribano Cerillo"
+ },
+ "Emberiza schoeniclus": {
+  "en": "Common Reed Bunting",
+  "es": "Escribano Palustre"
+ },
+ "Erithacus rubecula": {
+  "en": "European robin",
+  "es": "Petirrojo europeo",
+  "eu": "Txantxangorria"
+ },
+ "Falco columbarius": {
+  "en": "Merlin",
+  "es": "Esmerejón"
+ },
+ "Falco peregrinus": {
+  "en": "Peregrine Falcon",
+  "es": "Halcón Peregrino"
+ },
+ "Falco subbuteo": {
+  "en": "Eurasian Hobby",
+  "es": "Alcotán Europeo"
+ },
+ "Falco tinnunculus": {
+  "en": "Common Kestrel",
+  "es": "Cernícalo Vulgar"
+ },
+ "Ficedula hypoleuca": {
+  "en": "European Pied Flycatcher",
+  "es": "Papamoscas Cerrojillo"
+ },
+ "Fringilla coelebs": {
+  "en": "Common chaffinch",
+  "es": "Pinzón vulgar",
+  "eu": "Txonta arrunta"
+ },
+ "Fringilla montifringilla": {
+  "en": "Brambling",
+  "es": "Pinzón Real"
+ },
+ "Fulica atra": {
+  "en": "Eurasian Coot",
+  "es": "Focha Común"
+ },
+ "Galerida cristata": {
+  "en": "Crested Lark",
+  "es": "Cogujada Común"
+ },
+ "Galerida theklae": {
+  "en": "Thekla's Lark",
+  "es": "Cogujada Montesina"
+ },
+ "Gallinago gallinago": {
+  "en": "Common Snipe",
+  "es": "Agachadiza Común"
+ },
+ "Gallinula chloropus": {
+  "en": "Common Moorhen",
+  "es": "Gallineta Común"
+ },
+ "Garrulus glandarius": {
+  "en": "Eurasian Jay",
+  "es": "Arrendajo Euroasiático"
+ },
+ "Gavia immer": {
+  "en": "Great Northern Diver",
+  "es": "Colimbo Grande"
+ },
+ "Grus grus": {
+  "en": "Common Crane",
+  "es": "Grulla Común"
+ },
+ "Gyps fulvus": {
+  "en": "Griffon Vulture",
+  "es": "Buitre Leonado"
+ },
+ "Haematopus ostralegus": {
+  "en": "Eurasian Oystercatcher",
+  "es": "Ostrero Euroasiático"
+ },
+ "Hieraaetus pennatus": {
+  "en": "Booted Eagle",
+  "es": "Águila Calzada"
+ },
+ "Himantopus himantopus": {
+  "en": "Black-winged Stilt",
+  "es": "Cigüeñuela Común"
+ },
+ "Hippolais polyglotta": {
+  "en": "Melodious Warbler",
+  "es": "Zarcero Políglota"
+ },
+ "Hirundo rustica": {
+  "en": "Barn Swallow",
+  "es": "Golondrina Común"
+ },
+ "Ichthyaetus melanocephalus": {
+  "en": "Mediterranean Gull",
+  "es": "Gaviota Cabecinegra"
+ },
+ "Jynx torquilla": {
+  "en": "Eurasian Wryneck",
+  "es": "Torcecuello Euroasiático"
+ },
+ "Lanius collurio": {
+  "en": "Red-backed Shrike",
+  "es": "Alcaudón Dorsirrojo"
+ },
+ "Lanius meridionalis": {
+  "en": "Iberian Grey Shrike",
+  "es": "Alcaudón Real"
+ },
+ "Lanius senator": {
+  "en": "Woodchat Shrike",
+  "es": "Alcaudón Común"
+ },
+ "Larus argentatus": {
+  "en": "Herring Gull",
+  "es": "Gaviota Argéntea"
+ },
+ "Larus canus": {
+  "en": "Common Gull",
+  "es": "Gaviota Cana"
+ },
+ "Larus fuscus": {
+  "en": "Lesser Black-backed Gull",
+  "es": "Gaviota Sombría"
+ },
+ "Larus marinus": {
+  "en": "Great Black-backed Gull",
+  "es": "Gavión Atlántico"
+ },
+ "Larus michahellis": {
+  "en": "Yellow-legged Gull",
+  "es": "Gaviota Patiamarilla"
+ },
+ "Limosa lapponica": {
+  "en": "Bar-tailed Godwit",
+  "es": "Aguja Colipinta"
+ },
+ "Limosa limosa": {
+  "en": "Black-tailed Godwit",
+  "es": "Aguja Colinegra"
+ },
+ "Linaria cannabina": {
+  "en": "Common Linnet",
+  "es": "Pardillo Común"
+ },
+ "Lophophanes cristatus": {
+  "en": "Crested Tit",
+  "es": "Herrerillo Capuchino"
+ },
+ "Loxia curvirostra": {
+  "en": "Common Crossbill",
+  "es": "Piquituerto Común"
+ },
+ "Lullula arborea": {
+  "en": "Woodlark",
+  "es": "Alondra Totovía"
+ },
+ "Luscinia megarhynchos": {
+  "en": "Common Nightingale",
+  "es": "Ruiseñor Común"
+ },
+ "Luscinia svecica": {
+  "en": "Bluethroat",
+  "es": "Ruiseñor Pechiazul"
+ },
+ "Mareca americana": {
+  "en": "American Wigeon",
+  "es": "Silbón Americano"
+ },
+ "Mareca penelope": {
+  "en": "Eurasian Wigeon",
+  "es": "Silbón Europeo"
+ },
+ "Mareca strepera": {
+  "en": "Gadwall",
+  "es": "Ánade Friso"
+ },
+ "Melanitta nigra": {
+  "en": "Common Scoter",
+  "es": "Negrón Común"
+ },
+ "Melanocorypha calandra": {
+  "en": "Calandra Lark",
+  "es": "Calandria Común"
+ },
+ "Merops apiaster": {
+  "en": "European Bee-eater",
+  "es": "Abejaruco Europeo"
+ },
+ "Milvus migrans": {
+  "en": "Black Kite",
+  "es": "Milano Negro"
+ },
+ "Milvus milvus": {
+  "en": "Red Kite",
+  "es": "Milano Real"
+ },
+ "Morus bassanus": {
+  "en": "Northern Gannet",
+  "es": "Alcatraz Atlántico"
+ },
+ "Motacilla alba": {
+  "en": "Pied Wagtail/White Wagtail",
+  "es": "Lavandera Blanca"
+ },
+ "Motacilla cinerea": {
+  "en": "Grey Wagtail",
+  "es": "Lavandera Cascadeña"
+ },
+ "Motacilla flava": {
+  "en": "Western Yellow Wagtail",
+  "es": "Lavandera Boyera"
+ },
+ "Muscicapa striata": {
+  "en": "Spotted Flycatcher",
+  "es": "Papamoscas Gris"
+ },
+ "Netta rufina": {
+  "en": "Red-crested Pochard",
+  "es": "Pato Colorado"
+ },
+ "Numenius arquata": {
+  "en": "Eurasian Curlew",
+  "es": "Zarapito Real"
+ },
+ "Numenius phaeopus": {
+  "en": "Whimbrel",
+  "es": "Zarapito Trinador"
+ },
+ "Nycticorax nycticorax": {
+  "en": "Black-crowned Night Heron",
+  "es": "Martinete Común"
+ },
+ "Oenanthe oenanthe": {
+  "en": "Northern Wheatear",
+  "es": "Collalba Gris"
+ },
+ "Oriolus oriolus": {
+  "en": "Eurasian Golden Oriole",
+  "es": "Oropéndola Europea"
+ },
+ "Otus scops": {
+  "en": "Eurasian Scops Owl",
+  "es": "Autillo Europeo"
+ },
+ "Pandion haliaetus": {
+  "en": "Osprey",
+  "es": "Águila Pescadora"
+ },
+ "Parus major": {
+  "en": "Great tit",
+  "es": "Carbonero común",
+  "eu": "Kaskabeltz handia"
+ },
+ "Passer domesticus": {
+  "en": "House Sparrow",
+  "es": "Gorrión Común"
+ },
+ "Passer montanus": {
+  "en": "Eurasian Tree Sparrow",
+  "es": "Gorrión Molinero"
+ },
+ "Periparus ater": {
+  "en": "Coal Tit",
+  "es": "Carbonero Garrapinos"
+ },
+ "Pernis apivorus": {
+  "en": "European Honey-buzzard",
+  "es": "Abejero Europeo"
+ },
+ "Petronia petronia": {
+  "en": "Rock Sparrow",
+  "es": "Gorrión Chillón"
+ },
+ "Phalacrocorax carbo": {
+  "en": "Great Cormorant",
+  "es": "Cormorán Grande"
+ },
+ "Phasianus colchicus": {
+  "en": "Common Pheasant",
+  "es": "Faisán Vulgar"
+ },
+ "Phoenicopterus roseus": {
+  "en": "Greater Flamingo",
+  "es": "Flamenco Común"
+ },
+ "Phoenicurus ochruros": {
+  "en": "Black Redstart",
+  "es": "Colirrojo Tizón"
+ },
+ "Phoenicurus phoenicurus": {
+  "en": "Common Redstart",
+  "es": "Colirrojo Real"
+ },
+ "Phylloscopus bonelli": {
+  "en": "Western Bonelli's Warbler",
+  "es": "Mosquitero Papialbo"
+ },
+ "Phylloscopus collybita": {
+  "en": "Common Chiffchaff",
+  "es": "Mosquitero Común"
+ },
+ "Phylloscopus ibericus": {
+  "en": "Iberian Chiffchaff",
+  "es": "Mosquitero Ibérico"
+ },
+ "Phylloscopus trochilus": {
+  "en": "Willow Warbler",
+  "es": "Mosquitero Musical"
+ },
+ "Pica pica": {
+  "en": "Common Magpie",
+  "es": "Urraca Común"
+ },
+ "Picus sharpei": {
+  "en": "Iberian Green Woodpecker",
+  "es": "Pito Ibérico"
+ },
+ "Picus viridis": {
+  "en": "Eurasian Green Woodpecker",
+  "es": "Pito Euroasiático"
+ },
+ "Platalea leucorodia": {
+  "en": "Eurasian Spoonbill",
+  "es": "Espátula Común"
+ },
+ "Pluvialis apricaria": {
+  "en": "European Golden Plover",
+  "es": "Chorlito Dorado Europeo"
+ },
+ "Pluvialis squatarola": {
+  "en": "Grey Plover",
+  "es": "Chorlito Gris"
+ },
+ "Podiceps cristatus": {
+  "en": "Great Crested Grebe",
+  "es": "Somormujo Lavanco"
+ },
+ "Podiceps nigricollis": {
+  "en": "Black-necked Grebe",
+  "es": "Zampullín Cuellinegro"
+ },
+ "Poecile palustris": {
+  "en": "Marsh Tit",
+  "es": "Carbonero Palustre"
+ },
+ "Porphyrio porphyrio": {
+  "en": "Western Swamphen",
+  "es": "Calamón Común"
+ },
+ "Prunella collaris": {
+  "en": "Alpine Accentor",
+  "es": "Acentor Alpino"
+ },
+ "Prunella modularis": {
+  "en": "Dunnock",
+  "es": "Acentor Común"
+ },
+ "Psittacula krameri": {
+  "en": "Ring-necked Parakeet",
+  "es": "Cotorra de Kramer"
+ },
+ "Ptyonoprogne rupestris": {
+  "en": "Eurasian Crag Martin",
+  "es": "Avión Roquero"
+ },
+ "Puffinus puffinus": {
+  "en": "Manx Shearwater",
+  "es": "Pardela Pichoneta"
+ },
+ "Pyrrhocorax pyrrhocorax": {
+  "en": "Red-billed Chough",
+  "es": "Chova Piquirroja"
+ },
+ "Pyrrhula pyrrhula": {
+  "en": "Eurasian Bullfinch",
+  "es": "Camachuelo Común"
+ },
+ "Rallus aquaticus": {
+  "en": "Water Rail",
+  "es": "Rascón Europeo"
+ },
+ "Recurvirostra avosetta": {
+  "en": "Pied Avocet",
+  "es": "Avoceta Común"
+ },
+ "Regulus ignicapilla": {
+  "en": "Common Firecrest",
+  "es": "Reyezuelo Listado"
+ },
+ "Regulus regulus": {
+  "en": "Goldcrest",
+  "es": "Reyezuelo Sencillo"
+ },
+ "Remiz pendulinus": {
+  "en": "Eurasian Penduline Tit",
+  "es": "Pájaro Moscón Europeo"
+ },
+ "Riparia riparia": {
+  "en": "Sand Martin",
+  "es": "Avión Zapador"
+ },
+ "Saxicola rubetra": {
+  "en": "Whinchat",
+  "es": "Tarabilla Norteña"
+ },
+ "Saxicola rubicola": {
+  "en": "European Stonechat",
+  "es": "Tarabilla Europea"
+ },
+ "Serinus serinus": {
+  "en": "European Serin",
+  "es": "Serín Verdecillo"
+ },
+ "Sitta europaea": {
+  "en": "Eurasian Nuthatch",
+  "es": "Trepador Azul"
+ },
+ "Spatula clypeata": {
+  "en": "Northern Shoveler",
+  "es": "Cuchara Común"
+ },
+ "Spatula querquedula": {
+  "en": "Garganey",
+  "es": "Cerceta Carretona"
+ },
+ "Spinus spinus": {
+  "en": "Eurasian Siskin",
+  "es": "Jilguero Lúgano"
+ },
+ "Sterna hirundo": {
+  "en": "Common Tern",
+  "es": "Charrán Común"
+ },
+ "Sternula albifrons": {
+  "en": "Little Tern",
+  "es": "Charrancito Común"
+ },
+ "Streptopelia decaocto": {
+  "en": "Collared Dove",
+  "es": "Tórtola Turca"
+ },
+ "Streptopelia turtur": {
+  "en": "European Turtle Dove",
+  "es": "Tórtola Europea"
+ },
+ "Strix aluco": {
+  "en": "Tawny Owl",
+  "es": "Cárabo Común"
+ },
+ "Sturnus unicolor": {
+  "en": "Spotless Starling",
+  "es": "Estornino Negro"
+ },
+ "Sturnus vulgaris": {
+  "en": "Common Starling",
+  "es": "Estornino Pinto"
+ },
+ "Sylvia atricapilla": {
+  "en": "Eurasian Blackcap",
+  "es": "Curruca Capirotada"
+ },
+ "Sylvia borin": {
+  "en": "Garden Warbler",
+  "es": "Curruca Mosquitera"
+ },
+ "Tachybaptus ruficollis": {
+  "en": "Little Grebe",
+  "es": "Zampullín Común"
+ },
+ "Tadorna tadorna": {
+  "en": "Common Shelduck",
+  "es": "Tarro Blanco"
+ },
+ "Thalasseus sandvicensis": {
+  "en": "Sandwich Tern",
+  "es": "Charrán Patinegro"
+ },
+ "Tichodroma muraria": {
+  "en": "Wallcreeper",
+  "es": "Treparriscos"
+ },
+ "Tringa erythropus": {
+  "en": "Spotted Redshank",
+  "es": "Archibebe Oscuro"
+ },
+ "Tringa glareola": {
+  "en": "Wood Sandpiper",
+  "es": "Andarríos Bastardo"
+ },
+ "Tringa nebularia": {
+  "en": "Common Greenshank",
+  "es": "Archibebe Claro"
+ },
+ "Tringa ochropus": {
+  "en": "Green Sandpiper",
+  "es": "Andarríos Grande"
+ },
+ "Tringa totanus": {
+  "en": "Common Redshank",
+  "es": "Archibebe Común"
+ },
+ "Troglodytes troglodytes": {
+  "en": "Eurasian wren",
+  "es": "Chochín paleártico",
+  "eu": "Txepetx eurasiarra"
+ },
+ "Turdus iliacus": {
+  "en": "Redwing",
+  "es": "Zorzal Alirrojo"
+ },
+ "Turdus merula": {
+  "en": "Common blackbird",
+  "es": "Mirlo común",
+  "eu": "Zozo arrunta"
+ },
+ "Turdus philomelos": {
+  "en": "Song Thrush",
+  "es": "Zorzal Común"
+ },
+ "Turdus pilaris": {
+  "en": "Fieldfare",
+  "es": "Zorzal Real"
+ },
+ "Turdus viscivorus": {
+  "en": "Mistle Thrush",
+  "es": "Zorzal Charlo"
+ },
+ "Upupa epops": {
+  "en": "Eurasian Hoopoe",
+  "es": "Abubilla Común"
+ },
+ "Vanellus vanellus": {
+  "en": "Northern Lapwing",
+  "es": "Avefría Europea"
+ }
+}
