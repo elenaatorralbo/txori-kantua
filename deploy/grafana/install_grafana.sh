@@ -97,7 +97,8 @@ fi
 ADMIN="admin:$(cat "$ADMIN_FILE")"
 
 # --- 6. read-only demo account ------------------------------------------------------
-id="$(curl -fs -u "$ADMIN" "$URL/api/users/lookup?loginOrEmail=$DEMO_USER" 2>/dev/null \
+# 404 while the user does not exist yet: not an error here.
+id="$( { curl -fs -u "$ADMIN" "$URL/api/users/lookup?loginOrEmail=$DEMO_USER" 2>/dev/null || true; } \
       | sed -n 's/.*"id":\([0-9]*\).*/\1/p' | head -n 1)"
 if [ -z "$id" ]; then
   id="$(curl -fs -u "$ADMIN" -H 'Content-Type: application/json' -X POST "$URL/api/admin/users" \
