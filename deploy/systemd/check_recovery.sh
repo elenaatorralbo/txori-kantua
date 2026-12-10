@@ -51,7 +51,7 @@ for unit in $units; do
   row "$unit" "${state:-unknown}${user:+ (user: $user)}"
   case "$unit" in
     # A timer is "active" while waiting; a oneshot service is "inactive" between runs.
-    txori-backup.service) ;;
+    txori-backup.service|txori-species-media.service) ;;
     *) [ "$state" = "active" ] || ok=0 ;;
   esac
 done
